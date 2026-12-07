@@ -298,8 +298,17 @@ static int ion_assign_heap_id(struct ion_heap *heap, struct ion_device *dev)
 	if (id_bit < 0) {
 		if (heap->id) {
 			id_bit = __ffs(heap->id);
-			if (id_bit < start_bit || id_bit > end_bit)
+			/*
+			 * Legacy (msm-4.9) heap ids put DMA heaps at bits 19, 22
+			 * and 27, outside the 5.4 per-type ranges; any explicitly
+			 * chosen id except the generic system heap bit is fine.
+			 */
+			if (IS_ENABLED(CONFIG_ION_LEGACY)) {
+				if (id_bit < 1 || id_bit >= ION_NUM_MAX_HEAPS)
+					return -EINVAL;
+			} else if (id_bit < start_bit || id_bit > end_bit) {
 				return -EINVAL;
+			}
 		} else {
 			id_bit = find_next_zero_bit(dev->heap_ids, end_bit + 1,
 						    start_bit);
