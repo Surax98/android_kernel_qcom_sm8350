@@ -9,8 +9,8 @@
  * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
  * GNU General Public License for more details.
  */
-#include <dt-bindings/msm/power-on.h>
-#include <dt-bindings/regulator/qcom,rpmh-regulator.h>
+#include <dt-bindings/input/qcom,qpnp-power-on.h>
+#include <dt-bindings/regulator/qcom,rpmh-regulator-levels.h>
 
 &qupv3_se10_i2c {
 #include "../../../qcom/smb1355.dtsi"
@@ -56,38 +56,6 @@
 	};
 };
 
-&soc {
-	rpmh-regulator-bobb1 {
-		compatible = "qcom,rpmh-vrm-regulator";
-		mboxes = <&apps_rsc 0>;
-		qcom,resource-name = "bobb1";
-		qcom,send-defaults;
-		qcom,supported-modes =
-			<RPMH_REGULATOR_MODE_PASS
-			 RPMH_REGULATOR_MODE_AUTO
-			 RPMH_REGULATOR_MODE_HPM>;
-		qcom,mode-threshold-currents = <0 100000 200000>;
-
-		pmi8998_bob: regulator-bob {
-			regulator-name = "pmi8998_bob";
-			qcom,set = <RPMH_REGULATOR_SET_ALL>;
-			regulator-min-microvolt = <3312000>;
-			regulator-max-microvolt = <3960000>;
-			qcom,init-voltage = <3312000>;
-			qcom,init-mode = <RPMH_REGULATOR_MODE_PASS>;
-		};
-
-		pmi8998_bob_ao: regulator-bob-ao {
-			regulator-name = "pmi8998_bob_ao";
-			qcom,set = <RPMH_REGULATOR_SET_ACTIVE>;
-			regulator-min-microvolt = <3312000>;
-			regulator-max-microvolt = <3960000>;
-			qcom,init-voltage = <3312000>;
-			qcom,init-mode = <RPMH_REGULATOR_MODE_AUTO>;
-		};
-	};
-};
-
 &spmi_bus {
 	qcom,pm8998@0 {
 		qcom,power-on@800 {
@@ -110,7 +78,7 @@
 				qcom,support-reset = <1>;
 				qcom,s1-timer = <6720>;
 				qcom,s2-timer = <2000>;
-				qcom,s2-type = <PON_POWER_OFF_DVDD_HARD_RESET>;
+				qcom,s2-type = <PON_POWER_OFF_TYPE_DVDD_HARD_RESET>;
 			};
 		};
 	};

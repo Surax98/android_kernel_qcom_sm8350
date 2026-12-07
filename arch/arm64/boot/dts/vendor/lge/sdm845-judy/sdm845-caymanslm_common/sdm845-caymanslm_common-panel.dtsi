@@ -13,7 +13,7 @@
 #include <dt-bindings/clock/mdss-10nm-pll-clk.h>
 
 &dsi_sw43103_pv_fhd_dsc_cmd  {
-    qcom,panel-supply-entries = <&dsi_panel_pwr_supply>;
+    qcom,panel-supply-entries = <&lge_dsi_panel_pwr_supply>;
     qcom,mdss-dsi-bl-pmic-control-type = "bl_ctrl_dcs";
     qcom,mdss-dsi-bl-min-level = <5>;
     qcom,mdss-dsi-bl-max-level = <2047>;
@@ -36,7 +36,7 @@
 };
 
 &dsi_sim_cmd {
-	qcom,panel-supply-entries = <&dsi_panel_pwr_supply>;
+	qcom,panel-supply-entries = <&lge_dsi_panel_pwr_supply>;
 	qcom,platform-reset-gpio = <&tlmm 6 0>;
 
 	qcom,mdss-dsi-t-clk-post = <0x0c>;
