@@ -495,20 +495,7 @@
 };
 
 &pmi8998_charger {
-	io-channels =
-		<&pmi8998_rradc 8>,
-		<&pmi8998_rradc 10>,
-		<&pmi8998_rradc 3>,
-		<&pmi8998_rradc 4>,
-		<&pmi8998_rradc 5>,
-		<&pmi8998_rradc 6>;
-	io-channel-names =
-		"charger_temp",
-		"charger_temp_max",
-		"usbin_i",
-		"usbin_v",
-		"dcin_i",
-		"dcin_v";
+	/* 5.4: keep the pmi8998.dtsi io-channels (incl. the fg-gen3 channels smb2 reads) */
 
 	qcom,auto-recharge-soc;
 	qcom,usbid-vadc = <&pm8998_vadc>;
