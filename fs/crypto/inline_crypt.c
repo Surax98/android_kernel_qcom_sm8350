@@ -114,9 +114,15 @@ int fscrypt_select_encryption_impl(struct fscrypt_info *ci,
 	if (crypto_mode == BLK_ENCRYPTION_MODE_INVALID)
 		return 0;
 
-	/* The filesystem must be mounted with -o inlinecrypt */
-	if (!sb->s_cop->inline_crypt_enabled ||
-	    !sb->s_cop->inline_crypt_enabled(sb))
+	/*
+	 * The filesystem must be mounted with -o inlinecrypt, except for the
+	 * legacy "ice" mode: its data was written by the msm-4.9 PFK through
+	 * ICE with LBA-based DUNs and can only be read back inline. Fstabs
+	 * from those devices do not pass inlinecrypt.
+	 */
+	if ((!sb->s_cop->inline_crypt_enabled ||
+	     !sb->s_cop->inline_crypt_enabled(sb)) &&
+	    fscrypt_policy_contents_mode(&ci->ci_policy) != FSCRYPT_MODE_PRIVATE)
 		return 0;
 
 	/*
