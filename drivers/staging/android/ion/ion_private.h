@@ -55,4 +55,9 @@ extern int ion_heap_cleanup(struct ion_heap *heap);
 
 u64 ion_get_total_heap_bytes(void);
 
+int ion_alloc_fd(size_t len, unsigned int heap_id_mask, unsigned int flags);
+#ifdef CONFIG_ION_LEGACY
+long ion_legacy_ioctl(unsigned int cmd, unsigned long arg);
+#endif
+
 #endif /* _ION_PRIVATE_H */

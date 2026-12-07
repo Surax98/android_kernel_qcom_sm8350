@@ -11,4 +11,12 @@ menuconfig ION
 	  If you're not using Android its probably safe to
 	  say N here.
 
+config ION_LEGACY
+	bool "Legacy ION (v1) ABI for prebuilt userspace"
+	depends on ION=y
+	help
+	  Implement the pre-4.12 ION ioctls (handle based alloc, free, map,
+	  share, import, sync, custom and the msm cache maintenance ioctls)
+	  on top of dma-buf fds, for vendor blobs built for 4.9 kernels.
+
 source "drivers/staging/android/ion/heaps/Kconfig"

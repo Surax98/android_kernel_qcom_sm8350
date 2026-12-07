@@ -45,7 +45,7 @@ int ion_free(struct ion_buffer *buffer)
 }
 EXPORT_SYMBOL_GPL(ion_free);
 
-static int ion_alloc_fd(size_t len, unsigned int heap_id_mask,
+int ion_alloc_fd(size_t len, unsigned int heap_id_mask,
 			unsigned int flags)
 {
 	int fd;
@@ -165,6 +165,13 @@ static long ion_ioctl(struct file *filp, unsigned int cmd, unsigned long arg)
 {
 	int ret = 0;
 	union ion_ioctl_arg data;
+
+#ifdef CONFIG_ION_LEGACY
+	ret = ion_legacy_ioctl(cmd, arg);
+	if (ret != -ENOIOCTLCMD)
+		return ret;
+	ret = 0;
+#endif
 
 	if (_IOC_SIZE(cmd) > sizeof(data))
 		return -EINVAL;
