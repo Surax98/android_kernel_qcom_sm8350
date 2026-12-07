@@ -333,13 +333,38 @@ static int setup_v1_file_key_derived(struct fscrypt_info *ci,
 			ci->ci_hashed_ino = siphash_1u64(ci->ci_inode->i_ino,
 							 &ino_hash_key.k);
 		}
-		memcpy(key_new.bytes, raw_master_key, ci->ci_mode->keysize);
+		if (ci->ci_policy.v1.flags & (FSCRYPT_POLICY_FLAG_DIRECT_KEY |
+					      FSCRYPT_POLICY_FLAG_IV_INO_LBLK_32)) {
+			memcpy(key_new.bytes, raw_master_key,
+			       ci->ci_mode->keysize);
 
-		for (i = 0; i < ARRAY_SIZE(key_new.words); i++)
-			__cpu_to_be32s(&key_new.words[i]);
+			for (i = 0; i < ARRAY_SIZE(key_new.words); i++)
+				__cpu_to_be32s(&key_new.words[i]);
 
-		err = setup_v1_file_key_direct(ci, key_new.bytes);
+			err = setup_v1_file_key_direct(ci, key_new.bytes);
 
+			return err;
+		}
+
+		/*
+		 * The msm-4.9 PFK programmed ICE with the per-file key derived
+		 * from the master key and the file nonce (fscrypt_ice.c
+		 * ci_raw_key), not with the master key itself.
+		 */
+		derived_key = kmalloc(ci->ci_mode->keysize, GFP_NOFS);
+		if (!derived_key)
+			return -ENOMEM;
+		err = derive_key_aes(raw_master_key, ci->ci_nonce,
+				     derived_key, ci->ci_mode->keysize);
+		if (!err) {
+			memcpy(key_new.bytes, derived_key,
+			       ci->ci_mode->keysize);
+			for (i = 0; i < ARRAY_SIZE(key_new.words); i++)
+				__cpu_to_be32s(&key_new.words[i]);
+			err = fscrypt_set_per_file_enc_key(ci, key_new.bytes);
+		}
+		kzfree(derived_key);
+		memzero_explicit(&key_new, sizeof(key_new));
 		return err;
 	}
 	/*
