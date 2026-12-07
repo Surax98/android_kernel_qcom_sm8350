@@ -3,6 +3,12 @@
 # Configuration for initramfs
 #
 
+config INITRAMFS_IGNORE_SKIP_FLAG
+	bool "Force initramfs even when skip_initramfs is set"
+	help
+	  Ignore the skip_initramfs command line flag. Only for bootloaders
+	  whose command line cannot be controlled.
+
 config INITRAMFS_SOURCE
 	string "Initramfs source file(s)"
 	default ""
