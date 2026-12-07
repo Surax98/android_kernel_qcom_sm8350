@@ -58,6 +58,14 @@
 		compatible = "android,firmware";
 		fstab {
 			compatible = "android,fstab";
+			/*
+			 * Two-stage init: an enabled DT fstab entry makes first stage
+			 * ignore the ramdisk fstab (which mounts system), as in the
+			 * LineageOS 4.9 dtbo.
+			 */
+			vendor {
+				status = "disabled";
+			};
 			drm {
 				compatible = "android,drm";
 				dev = "/dev/block/platform/soc/1d84000.ufshc/by-name/drm";
