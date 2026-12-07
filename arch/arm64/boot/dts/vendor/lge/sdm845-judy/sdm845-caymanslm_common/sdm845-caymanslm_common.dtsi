@@ -71,8 +71,8 @@
 
 	ramoops {
 		compatible = "ramoops";
-		mem-size = <0x280000>;
-		mem-address = <0xb0000000>;
+		/* 5.4 ramoops reads reg, not mem-address/mem-size */
+		reg = <0xb0000000 0x280000>; /* soc: 1 address + 1 size cell */
 		record-size = <4096>;
 		console-size = <0x40000>;
 		ftrace-size = <0x40000>;

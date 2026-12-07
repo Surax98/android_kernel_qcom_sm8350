@@ -71,12 +71,17 @@
 
 	ramoops {
 		compatible = "ramoops";
-		mem-size = <0x80000>;
-		mem-address = <0xb0000000>;
-		record-size = <4096>;
+		/* 5.4 ramoops reads reg, not mem-address/mem-size */
+		/*
+		 * soc: 1 address + 1 size cell. Ends where bootlog starts. Zones,
+		 * in ramoops order: dmesg (2 x 128 KiB records: panic/oops dumps),
+		 * console, pmsg.
+		 */
+		reg = <0xb0000000 0xc0000>;
+		record-size = <0x20000>;
 		console-size = <0x40000>;
-		ftrace-size = <0x40000>;
-		pmsg-size = <0>;
+		ftrace-size = <0>;
+		pmsg-size = <0x40000>;
 		ecc-size = <0>;
 	};
 
