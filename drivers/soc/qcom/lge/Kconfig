@@ -1,0 +1,275 @@
+config MACH_LGE
+	bool "Machine LGE"
+	help
+	  Support for machine LGE.
+
+menu "LGE Board Selection"
+
+config MACH_SDM845_JUDY
+	bool "SDM845 JUDY"
+	depends on ARCH_SDM845
+	select MACH_LGE
+	select LGE_DM_VERITY_RECOVERY
+	help
+	  Support for the Qualcomm SDM845 JUDY device.
+
+config MACH_SDM845_JUDY_KR
+	bool "SDM845 JUDY_KR"
+	depends on ARCH_SDM845
+	select MACH_LGE
+	help
+	  Support for the Qualcomm SDM845 JUDY_KR device.
+
+config MACH_SDM845_JUDY_LGU_KR
+	bool "SDM845 JUDY_LGU_KR"
+	depends on ARCH_SDM845
+	select MACH_LGE
+	help
+	  Support for the Qualcomm SDM845 JUDY_LGU_KR device.
+
+config MACH_SDM845_JUDY_SKT_KR
+        bool "SDM845 JUDY_SKT_KR"
+        depends on ARCH_SDM845
+        select MACH_LGE
+        help
+          Support for the Qualcomm SDM845 JUDY_SKT_KR device.
+
+config MACH_SDM845_JUDY_KT_KR
+        bool "SDM845 JUDY_KT_KR"
+        depends on ARCH_SDM845
+        select MACH_LGE
+        help
+          Support for the Qualcomm SDM845 JUDY_KT_KR device.
+
+config MACH_SDM845_JUDY_LAO_COM
+	bool "SDM845 JUDY_LAO_COM"
+	depends on ARCH_SDM845
+	select MACH_LGE
+	help
+	  Support for the Qualcomm SDM845 JUDY_LAO_COM device.
+
+config MACH_SDM845_JUDY_LAO_LDU
+	bool "SDM845 JUDY_LAO_LDU"
+	depends on ARCH_SDM845
+	select MACH_LGE
+	help
+	  Support for the Qualcomm SDM845 JUDY_LAO_LDU device.
+
+config MACH_SDM845_JUDY_VZW
+	bool "SDM845 JUDY_VZW"
+	depends on ARCH_SDM845
+	select MACH_LGE
+	help
+	  Support for the Qualcomm SDM845 JUDY_VZW device.
+
+config MACH_SDM845_JUDY_SPR
+	bool "SDM845 JUDY_SPR"
+	depends on ARCH_SDM845
+	select MACH_LGE
+	help
+	  Support for the Qualcomm SDM845 JUDY_SPR device.
+
+config MACH_SDM845_JUDY_DCM_JP
+	bool "SDM845 JUDY_DCM_JP"
+	depends on ARCH_SDM845
+	select MACH_LGE
+	help
+	  Support for the Qualcomm SDM845 JUDY_DCM_JP device.
+
+config MACH_SDM845_JUDYLN
+	bool "SDM845 JUDY"
+	depends on ARCH_SDM845
+	select MACH_LGE
+	help
+	  Support for the Qualcomm SDM845 JUDY device.
+
+config MACH_SDM845_JUDYLN_KR
+	bool "SDM845 JUDYLN_KR"
+	depends on ARCH_SDM845
+	select MACH_LGE
+	help
+	  Support for the Qualcomm SDM845 JUDYLN_KR device.
+
+config MACH_SDM845_JUDYLN_LGU_KR
+	bool "SDM845 JUDYLN_LGU_KR"
+	depends on ARCH_SDM845
+	select MACH_LGE
+	help
+	  Support for the Qualcomm SDM845 JUDYLN_LGU_KR device.
+
+config MACH_SDM845_JUDYLN_SKT_KR
+        bool "SDM845 JUDYLN_SKT_KR"
+        depends on ARCH_SDM845
+        select MACH_LGE
+        help
+          Support for the Qualcomm SDM845 JUDYLN_SKT_KR device.
+
+config MACH_SDM845_JUDYLN_KT_KR
+        bool "SDM845 JUDYLN_KT_KR"
+        depends on ARCH_SDM845
+        select MACH_LGE
+        help
+          Support for the Qualcomm SDM845 JUDYLN_KT_KR device.
+
+config MACH_SDM845_JUDYLN_LAO_COM
+	bool "SDM845 JUDYLN_LAO_COM"
+	depends on ARCH_SDM845
+	select MACH_LGE
+	help
+	  Support for the Qualcomm SDM845 JUDYLN_LAO_COM device.
+
+config MACH_SDM845_JUDYLN_LAO_LDU
+	bool "SDM845 JUDYLN_LAO_LDU"
+	depends on ARCH_SDM845
+	select MACH_LGE
+	help
+	  Support for the Qualcomm SDM845 JUDYLN_LAO_LDU device.
+
+config MACH_SDM845_JUDYLN_VZW
+	bool "SDM845 JUDYLN_VZW"
+	depends on ARCH_SDM845
+	select MACH_LGE
+	help
+	  Support for the Qualcomm SDM845 JUDYLN_VZW device.
+
+config MACH_SDM845_JUDYLN_SPR
+	bool "SDM845 JUDYLN_SPR"
+	depends on ARCH_SDM845
+	select MACH_LGE
+	help
+	  Support for the Qualcomm SDM845 JUDYLN_SPR device.
+
+config MACH_SDM845_JUDYLN_DCM_JP
+	bool "SDM845 JUDYLN_DCM_JP"
+	depends on ARCH_SDM845
+	select MACH_LGE
+	help
+	  Support for the Qualcomm SDM845 JUDYLN_DCM_JP device.
+
+config MACH_SDM845_JUDYPN
+	bool "SDM845 JUDY"
+	depends on ARCH_SDM845
+	select MACH_LGE
+	help
+	  Support for the Qualcomm SDM845 JUDY device.
+
+config MACH_SDM845_JUDYPN_KR
+	bool "SDM845 JUDYPN_KR"
+	depends on ARCH_SDM845
+	select MACH_LGE
+	help
+	  Support for the Qualcomm SDM845 JUDYPN_KR device.
+
+config MACH_SDM845_JUDYPN_LGU_KR
+	bool "SDM845 JUDYPN_LGU_KR"
+	depends on ARCH_SDM845
+	select MACH_LGE
+	help
+	  Support for the Qualcomm SDM845 JUDYPN_LGU_KR device.
+
+config MACH_SDM845_JUDYPN_SKT_KR
+        bool "SDM845 JUDYPN_SKT_KR"
+        depends on ARCH_SDM845
+        select MACH_LGE
+        help
+          Support for the Qualcomm SDM845 JUDYPN_SKT_KR device.
+
+config MACH_SDM845_JUDYPN_KT_KR
+        bool "SDM845 JUDYPN_KT_KR"
+        depends on ARCH_SDM845
+        select MACH_LGE
+        help
+          Support for the Qualcomm SDM845 JUDYPN_KT_KR device.
+
+config MACH_SDM845_JUDYPN_LAO_COM
+	bool "SDM845 JUDYPN_LAO_COM"
+	depends on ARCH_SDM845
+	select MACH_LGE
+	help
+	  Support for the Qualcomm SDM845 JUDYPN_LAO_COM device.
+
+config MACH_SDM845_JUDYPN_VZW
+	bool "SDM845 JUDYPN_VZW"
+	depends on ARCH_SDM845
+	select MACH_LGE
+	help
+	  Support for the Qualcomm SDM845 JUDYPN_VZW device.
+
+config MACH_SDM845_JUDYPN_SPR
+	bool "SDM845 JUDYPN_SPR"
+	depends on ARCH_SDM845
+	select MACH_LGE
+	help
+	  Support for the Qualcomm SDM845 JUDYPN_SPR device.
+
+config MACH_SDM845_JUDYP
+	bool "SDM845 JUDY"
+	depends on ARCH_SDM845
+	select MACH_LGE
+	help
+	  Support for the Qualcomm SDM845 JUDY device.
+
+config MACH_SDM845_JUDYP_KR
+	bool "SDM845 JUDYP_KR"
+	depends on ARCH_SDM845
+	select MACH_LGE
+	help
+	  Support for the Qualcomm SDM845 JUDYP_KR device.
+
+config MACH_SDM845_JUDYP_LGU_KR
+	bool "SDM845 JUDYP_LGU_KR"
+	depends on ARCH_SDM845
+	select MACH_LGE
+	help
+	  Support for the Qualcomm SDM845 JUDYP_LGU_KR device.
+
+config MACH_SDM845_JUDYP_SKT_KR
+        bool "SDM845 JUDYP_SKT_KR"
+        depends on ARCH_SDM845
+        select MACH_LGE
+        help
+          Support for the Qualcomm SDM845 JUDYP_SKT_KR device.
+
+config MACH_SDM845_JUDYP_KT_KR
+        bool "SDM845 JUDYP_KT_KR"
+        depends on ARCH_SDM845
+        select MACH_LGE
+        help
+          Support for the Qualcomm SDM845 JUDYP_KT_KR device.
+
+config MACH_SDM845_JUDYP_LAO_COM
+	bool "SDM845 JUDYP_LAO_COM"
+	depends on ARCH_SDM845
+	select MACH_LGE
+	help
+	  Support for the Qualcomm SDM845 JUDYP_LAO_COM device.
+
+config MACH_SDM845_JUDYP_VZW
+	bool "SDM845 JUDYP_VZW"
+	depends on ARCH_SDM845
+	select MACH_LGE
+	help
+	  Support for the Qualcomm SDM845 JUDYP_VZW device.
+
+config MACH_SDM845_JUDYP_SPR
+	bool "SDM845 JUDYP_SPR"
+	depends on ARCH_SDM845
+	select MACH_LGE
+	help
+	  Support for the Qualcomm SDM845 JUDYP_SPR device.
+
+config MACH_SDM845_CAYMANSLM
+	bool "SDM845 CAYMANSLM"
+	depends on ARCH_SDM845
+	select MACH_LGE
+	help
+	  Support for the Qualcomm SDM845 CAYMANSLM device.
+
+config MACH_SDM845_STYLE3LM_DCM_JP
+	bool "SDM845 STYLE3LM_DCM_JP"
+	depends on ARCH_SDM845
+	select MACH_LGE
+	help
+	  Support for the Qualcomm SDM845 STYLE3LM_DCM_JP device.
+
+endmenu
