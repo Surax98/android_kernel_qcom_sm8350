@@ -3129,7 +3129,20 @@ static void sde_encoder_vblank_callback(struct drm_encoder *drm_enc,
 
 	spin_lock_irqsave(&sde_enc->enc_spinlock, lock_flags);
 	if (sde_enc->crtc_vblank_cb)
+#if IS_ENABLED(CONFIG_LGE_DISPLAY_COMMON) && IS_ENABLED(CONFIG_LGE_PM_PRM)
+	{
+		uint32_t div = (sde_enc->crtc != NULL && sde_enc->crtc->state != NULL)?
+			(sde_enc->crtc->state->adjusted_mode.vrefresh / sde_enc->crtc->mode.vrefresh):0;
+		if (sde_enc->disp_info.display_type) {
+			if (div < 2 || atomic_read(&phy_enc->vsync_cnt)%div == 0)
+				sde_enc->crtc_vblank_cb(sde_enc->crtc_vblank_cb_data);
+		} else {
+			sde_enc->crtc_vblank_cb(sde_enc->crtc_vblank_cb_data);
+		}
+	}
+#else
 		sde_enc->crtc_vblank_cb(sde_enc->crtc_vblank_cb_data);
+#endif
 	spin_unlock_irqrestore(&sde_enc->enc_spinlock, lock_flags);
 
 	if (phy_enc->sde_kms &&

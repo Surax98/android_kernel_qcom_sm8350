@@ -176,6 +176,9 @@ struct drm_panel_esd_config {
 	u8 *status_buf;
 	u32 groups;
 };
+#if IS_ENABLED(CONFIG_LGE_DISPLAY_COMMON)
+#include "../lge/lge_dsi_panel_def.h"
+#endif
 
 struct dsi_panel_spr_info {
 	bool enable;
@@ -256,6 +259,9 @@ struct dsi_panel {
 	struct dsi_panel_spr_info spr_info;
 
 	bool sync_broadcast_en;
+#if IS_ENABLED(CONFIG_LGE_DISPLAY_COMMON)
+	struct lge_dsi_panel lge;
+#endif
 	u32 dsc_count;
 	u32 lm_count;
 

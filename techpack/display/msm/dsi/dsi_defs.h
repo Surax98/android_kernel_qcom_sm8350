@@ -431,6 +431,9 @@ struct dsi_mode_info {
 	struct msm_display_vdc_info *vdc;
 	struct msm_ratio pclk_scale;
 	struct msm_roi_caps roi_caps;
+#if IS_ENABLED(CONFIG_LGE_DISPLAY_COMMON)
+	u32 refresh_rate_div;
+#endif
 };
 
 /**
@@ -769,8 +772,14 @@ static inline u64 dsi_h_total_dce(struct dsi_mode_info *mode)
 {
 	u64 h_total = dsi_h_active_dce(mode);
 
+#ifdef CONFIG_LGE_DISPLAY_COMMON
+	h_total += DSI_H_SCALE(mode->h_back_porch, &mode->pclk_scale) +
+			DSI_H_SCALE(mode->h_front_porch, &mode->pclk_scale) +
+			DSI_H_SCALE(mode->h_sync_width, &mode->pclk_scale);
+#else // QC ORIGINAL
 	h_total += mode->h_back_porch + mode->h_front_porch +
 			mode->h_sync_width;
+#endif
 	return h_total;
 }
 

@@ -3752,6 +3752,30 @@ error:
 			sde_kms->perf.max_core_clk_rate);
 	return rc;
 }
+#if IS_ENABLED(CONFIG_LGE_DISPLAY_COMMON)
+extern char* get_ddic_name(void *display);
+static bool sde_kms_check_for_simulation_panel(struct msm_kms *kms)
+{
+	struct sde_kms *sde_kms;
+	int i = 0;
+	bool is_sim_panel = false;
+	void *display = NULL;
+
+	if (!kms) {
+		SDE_ERROR("invalid kms\n");
+		return false;
+	}
+
+	sde_kms = to_sde_kms(kms);
+	for (i = 0; i < sde_kms->dsi_display_count; i++) {
+		display = sde_kms->dsi_displays[i];
+		if (!strcmp(get_ddic_name(display), "dsi_sim_cmd"))
+			is_sim_panel = true;
+	}
+
+	return is_sim_panel;
+}
+#endif
 
 static int sde_kms_get_dsc_count(const struct msm_kms *kms,
 		u32 hdisplay, u32 *num_dsc)
@@ -4249,6 +4273,9 @@ static const struct msm_kms_funcs kms_funcs = {
 	.trigger_null_flush = sde_kms_trigger_null_flush,
 	.get_mixer_count = sde_kms_get_mixer_count,
 	.get_dsc_count = sde_kms_get_dsc_count,
+#if IS_ENABLED(CONFIG_LGE_DISPLAY_COMMON)
+	.check_for_simulation_panel = sde_kms_check_for_simulation_panel,
+#endif
 };
 
 static int _sde_kms_mmu_destroy(struct sde_kms *sde_kms)

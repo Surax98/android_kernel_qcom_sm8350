@@ -512,7 +512,11 @@ static void dp_audio_teardown_done(struct platform_device *pdev)
 	atomic_set(&audio->acked, 1);
 	complete_all(&audio->hpd_comp);
 
+#ifdef CONFIG_LGE_DISPLAY_COMMON
+	DP_ERR("##### audio engine disabled\n");
+#else
 	DP_DEBUG("audio engine disabled\n");
+#endif
 }
 
 static int dp_audio_ack_done(struct platform_device *pdev, u32 ack)
@@ -616,6 +620,10 @@ static int dp_audio_register_ext_disp(struct dp_audio_private *audio)
 	rc = msm_ext_disp_register_intf(audio->ext_pdev, ext);
 	if (rc)
 		DP_ERR("failed to register disp\n");
+#ifdef CONFIG_LGE_DISPLAY_COMMON
+	else
+		DP_ERR("success to register disp\n");
+#endif
 #endif
 end:
 	if (pd)
@@ -657,6 +665,10 @@ static int dp_audio_deregister_ext_disp(struct dp_audio_private *audio)
 	rc = msm_ext_disp_deregister_intf(audio->ext_pdev, ext);
 	if (rc)
 		DP_ERR("failed to deregister disp\n");
+#ifdef CONFIG_LGE_DISPLAY_COMMON
+	else
+		DP_ERR("success to deregister disp\n");
+#endif
 #endif
 
 end:
@@ -689,6 +701,9 @@ static int dp_audio_notify(struct dp_audio_private *audio, u32 state)
 
 	if (state == EXT_DISPLAY_CABLE_CONNECT)
 		goto end;
+#ifdef CONFIG_LGE_DISPLAY_COMMON
+	DP_ERR("##### waiting for completion... hpd_comp\n");
+#endif
 
 	rc = wait_for_completion_timeout(&audio->hpd_comp, HZ * 4);
 	if (!rc) {

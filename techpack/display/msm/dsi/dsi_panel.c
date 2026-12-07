@@ -4,6 +4,10 @@
  * Copyright (c) 2016-2021, The Linux Foundation. All rights reserved.
  */
 
+#if IS_ENABLED(CONFIG_LGE_DISPLAY_COMMON)
+#define pr_fmt(fmt)	"[Display][msm-dsi-panel:%s:%d] " fmt, __func__, __LINE__
+#endif
+
 #include <linux/delay.h>
 #include <linux/slab.h>
 #include <linux/gpio.h>
@@ -17,6 +21,16 @@
 #include "sde_dbg.h"
 #include "sde_dsc_helper.h"
 #include "sde_vdc_helper.h"
+#if IS_ENABLED(CONFIG_LGE_DISPLAY_COMMON)
+#include "../lge/lge_dsi_panel.h"
+#include <soc/qcom/lge/board_lge.h>
+#include "../lge/factory/lge_factory.h"
+#include "../lge/brightness/lge_brightness_def.h"
+#include <linux/lge_panel_notify.h>
+
+extern bool lge_get_factory_boot(void);
+extern int lge_get_mfts_mode(void);
+#endif
 
 /**
  * topology is currently defined by a set of following 3 values:
@@ -240,7 +254,11 @@ int dsi_panel_trigger_esd_attack(struct dsi_panel *panel, bool trusted_vm_env)
 	return 0;
 }
 
+#if IS_ENABLED(CONFIG_LGE_DISPLAY_COMMON)
+__weak int dsi_panel_reset(struct dsi_panel *panel)
+#else
 static int dsi_panel_reset(struct dsi_panel *panel)
+#endif
 {
 	int rc = 0;
 	struct dsi_panel_reset_config *r_config = &panel->reset_config;
@@ -309,7 +327,11 @@ exit:
 	return rc;
 }
 
+#if IS_ENABLED(CONFIG_LGE_DISPLAY_COMMON)
+int dsi_panel_set_pinctrl_state(struct dsi_panel *panel, bool enable)
+#else
 static int dsi_panel_set_pinctrl_state(struct dsi_panel *panel, bool enable)
+#endif
 {
 	int rc = 0;
 	struct pinctrl_state *state;
@@ -334,7 +356,11 @@ static int dsi_panel_set_pinctrl_state(struct dsi_panel *panel, bool enable)
 }
 
 
+#if IS_ENABLED(CONFIG_LGE_DISPLAY_COMMON)
+__weak int dsi_panel_power_on(struct dsi_panel *panel)
+#else
 static int dsi_panel_power_on(struct dsi_panel *panel)
+#endif
 {
 	int rc = 0;
 
@@ -375,7 +401,11 @@ exit:
 	return rc;
 }
 
+#if IS_ENABLED(CONFIG_LGE_DISPLAY_COMMON)
+__weak int dsi_panel_power_off(struct dsi_panel *panel)
+#else
 static int dsi_panel_power_off(struct dsi_panel *panel)
+#endif
 {
 	int rc = 0;
 
@@ -413,8 +443,13 @@ static int dsi_panel_power_off(struct dsi_panel *panel)
 
 	return rc;
 }
+#if IS_ENABLED(CONFIG_LGE_DISPLAY_COMMON)
+int dsi_panel_tx_cmd_set(struct dsi_panel *panel,
+				enum dsi_cmd_set_type type)
+#else
 static int dsi_panel_tx_cmd_set(struct dsi_panel *panel,
 				enum dsi_cmd_set_type type)
+#endif
 {
 	int rc = 0, i = 0;
 	ssize_t len;
@@ -537,8 +572,13 @@ static int dsi_panel_wled_register(struct dsi_panel *panel,
 	return 0;
 }
 
+#if IS_ENABLED(CONFIG_LGE_DISPLAY_COMMON)
+__weak int dsi_panel_update_backlight(struct dsi_panel *panel,
+	u32 bl_lvl)
+#else
 static int dsi_panel_update_backlight(struct dsi_panel *panel,
 	u32 bl_lvl)
+#endif
 {
 	int rc = 0;
 	unsigned long mode_flags = 0;
@@ -626,6 +666,25 @@ int dsi_panel_set_backlight(struct dsi_panel *panel, u32 bl_lvl)
 
 	if (panel->host_config.ext_bridge_mode)
 		return 0;
+#if IS_ENABLED(CONFIG_LGE_DISPLAY_COMMON)
+	switch (panel->lge.fp_lhbm_mode) {
+		case LGE_FP_LHBM_READY:
+		case LGE_FP_LHBM_ON:
+		case LGE_FP_LHBM_SM_ON:
+		case LGE_FP_LHBM_FORCED_ON:
+			pr_info("Skip backlight setting for LHBM\n");
+			return 0;
+		break;
+		case LGE_FP_LHBM_OFF:
+		case LGE_FP_LHBM_SM_OFF:
+		case LGE_FP_LHBM_FORCED_OFF:
+			if (panel->lge.lhbm_ready_enable){
+				pr_info("Skip backlight setting (LHBM READY and OFF)\n");
+				return 0;
+			}
+		break;
+	}
+#endif
 
 	DSI_DEBUG("backlight type:%d lvl:%d\n", bl->type, bl_lvl);
 	switch (bl->type) {
@@ -815,6 +874,14 @@ static int dsi_panel_parse_timing(struct dsi_mode_info *mode,
 		       rc);
 		goto error;
 	}
+#if IS_ENABLED(CONFIG_LGE_DISPLAY_COMMON)
+	rc = utils->read_u32(utils->data,
+				"lge,mdss-dsi-panel-framerate-div",
+				&mode->refresh_rate_div);
+	if (rc) {
+		mode->refresh_rate_div = 0;
+	}
+#endif
 
 	rc = utils->read_u32(utils->data, "qcom,mdss-dsi-panel-width",
 				  &mode->h_active);
@@ -3089,6 +3156,12 @@ static int dsi_panel_parse_partial_update_caps(struct dsi_display_mode *mode,
 	roi_caps = &mode->priv_info->roi_caps;
 
 	memset(roi_caps, 0, sizeof(*roi_caps));
+#if IS_ENABLED(CONFIG_LGE_DISPLAY_COMMON)
+	if (lge_get_factory_boot() || lge_get_mfts_mode()) {
+		pr_info("partial update disabled for factory\n");
+		return 0;
+	}
+#endif
 
 	data = utils->get_property(utils->data,
 		"qcom,partial-update-enabled", NULL);
@@ -3511,6 +3584,9 @@ struct dsi_panel *dsi_panel_get(struct device *parent,
 				"qcom,mdss-dsi-panel-physical-type", NULL);
 	if (panel_physical_type && !strcmp(panel_physical_type, "oled"))
 		panel->panel_type = DSI_DISPLAY_PANEL_TYPE_OLED;
+#if IS_ENABLED(CONFIG_LGE_DISPLAY_COMMON)
+	snprintf(lge_panel_name, PANEL_NAME_LENGTH, "%s", panel_physical_type);
+#endif
 	rc = dsi_panel_parse_host_config(panel);
 	if (rc) {
 		DSI_ERR("failed to parse host configuration, rc=%d\n",
@@ -3595,6 +3671,9 @@ struct dsi_panel *dsi_panel_get(struct device *parent,
 		       panel->name, rc);
 		goto error;
 	}
+#if IS_ENABLED(CONFIG_LGE_DISPLAY_COMMON)
+	lge_dsi_panel_get(panel, of_node);
+#endif
 
 	panel->power_mode = SDE_MODE_DPMS_OFF;
 	drm_panel_init(&panel->drm_panel);
@@ -3617,6 +3696,9 @@ error:
 
 void dsi_panel_put(struct dsi_panel *panel)
 {
+#if IS_ENABLED(CONFIG_LGE_DISPLAY_COMMON)
+	lge_dsi_panel_put(panel);
+#endif
 	drm_panel_remove(&panel->drm_panel);
 
 	/* free resources allocated for ESD check */
@@ -3672,6 +3754,12 @@ int dsi_panel_drv_init(struct dsi_panel *panel,
 			       panel->name, rc);
 		goto error_gpio_release;
 	}
+#if IS_ENABLED(CONFIG_LGE_DISPLAY_COMMON)
+	rc = lge_dsi_panel_drv_init(panel);
+	if (rc) {
+		goto error_gpio_release;
+	}
+#endif
 
 	goto exit;
 
@@ -3694,6 +3782,10 @@ int dsi_panel_drv_deinit(struct dsi_panel *panel)
 	}
 
 	mutex_lock(&panel->panel_lock);
+
+#if IS_ENABLED(CONFIG_LGE_DISPLAY_COMMON)
+	lge_dsi_panel_drv_deinit(panel);
+#endif
 
 	rc = panel->panel_ops.bl_unregister(panel);
 	if (rc)
@@ -4188,6 +4280,9 @@ int dsi_panel_get_host_cfg_for_mode(struct dsi_panel *panel,
 	mutex_unlock(&panel->panel_lock);
 	return rc;
 }
+#if IS_ENABLED(CONFIG_LGE_DISPLAY_COMMON)
+__weak
+#endif
 
 int dsi_panel_pre_prepare(struct dsi_panel *panel)
 {
@@ -4528,6 +4623,11 @@ int dsi_panel_send_roi_dcs(struct dsi_panel *panel, int ctrl_idx,
 	DSI_DEBUG("[%s] send roi x %d y %d w %d h %d\n", panel->name,
 			roi->x, roi->y, roi->w, roi->h);
 	SDE_EVT32(roi->x, roi->y, roi->w, roi->h);
+#if IS_ENABLED(CONFIG_LGE_DISPLAY_COMMON)
+	if (panel->lge.send_pu_to_hs) {
+		set->state = DSI_CMD_SET_STATE_HS;
+	}
+#endif
 
 	mutex_lock(&panel->panel_lock);
 

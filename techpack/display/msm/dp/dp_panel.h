@@ -195,6 +195,9 @@ struct dp_panel {
 		const struct drm_display_mode *drm_mode,
 		struct dp_display_mode *dp_mode);
 	void (*update_pps)(struct dp_panel *dp_panel, char *pps_cmd);
+#if defined(CONFIG_LGE_DISPLAY_COMMON)
+	void (*skip_aux_recfg)(struct dp_panel *dp_panel, bool skip);
+#endif
 };
 
 struct dp_tu_calc_input {

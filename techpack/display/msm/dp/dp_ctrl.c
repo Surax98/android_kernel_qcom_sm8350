@@ -44,6 +44,10 @@
 #define MR_LINK_TRAINING4  0x40
 
 #define DP_MAX_LANES 4
+#ifdef CONFIG_LGE_DISPLAY_COMMON
+bool dp_lt1_state;
+int dp_ctrl_status;
+#endif
 
 struct dp_mst_ch_slot_info {
 	u32 start_slot;
@@ -154,6 +158,9 @@ trigger_idle:
 		DP_WARN("time out\n");
 	else
 		DP_DEBUG("mainlink off done\n");
+#ifdef CONFIG_LGE_DISPLAY_COMMON
+	dp_lt1_state = false;
+#endif
 }
 
 /**
@@ -432,6 +439,25 @@ static int dp_ctrl_link_rate_down_shift(struct dp_ctrl_private *ctrl)
 	if (!ctrl)
 		return -EINVAL;
 
+#if defined(CONFIG_LGE_DISPLAY_COMMON)
+	switch (ctrl->link->link_params.bw_code) {
+	case DP_LINK_BW_8_1:
+		ctrl->link->link_params.bw_code = DP_LINK_BW_5_4;
+		break;
+	case DP_LINK_BW_5_4:
+		ctrl->link->link_params.bw_code = DP_LINK_BW_2_7;
+		break;
+	case DP_LINK_BW_2_7:
+		ctrl->link->link_params.bw_code = DP_LINK_BW_1_62;
+		break;
+	case DP_LINK_BW_1_62:
+		ctrl->link->link_params.bw_code = ctrl->initial_bw_code;
+		break;
+	default:
+		ctrl->link->link_params.bw_code = DP_LINK_BW_1_62;
+		break;
+	}
+#else
 	switch (ctrl->link->link_params.bw_code) {
 	case DP_LINK_BW_8_1:
 		ctrl->link->link_params.bw_code = DP_LINK_BW_5_4;
@@ -445,6 +471,7 @@ static int dp_ctrl_link_rate_down_shift(struct dp_ctrl_private *ctrl)
 		ctrl->link->link_params.bw_code = DP_LINK_BW_1_62;
 		break;
 	}
+#endif
 
 	DP_DEBUG("new bw code=0x%x\n", ctrl->link->link_params.bw_code);
 
@@ -545,7 +572,18 @@ static int dp_ctrl_link_train(struct dp_ctrl_private *ctrl, bool skip_op)
 	struct drm_dp_link link_info = {0};
 
 	ctrl->link->phy_params.p_level = 0;
+#ifdef CONFIG_LGE_DISPLAY_COMMON
+	if (ctrl->parser->lge_dp_use && !dp_lt1_state)
+		ctrl->link->phy_params.v_level = 2;
+#ifdef CONFIG_LGE_DUAL_SCREEN
+	else if (is_ds_connected())
+		ctrl->link->phy_params.v_level = 2;
+#endif
+	else
+		ctrl->link->phy_params.v_level = 0;
+#else //QCT origin
 	ctrl->link->phy_params.v_level = 0;
+#endif
 
 	link_info.num_lanes = ctrl->link->link_params.lane_count;
 	link_info.rate = drm_dp_bw_code_to_link_rate(
@@ -577,6 +615,12 @@ static int dp_ctrl_link_train(struct dp_ctrl_private *ctrl, bool skip_op)
 
 	ret = dp_ctrl_link_training_1(ctrl);
 	if (ret) {
+#if defined(CONFIG_LGE_DISPLAY_COMMON)
+		if (ctrl->parser->lge_dp_use) {
+			dp_lt1_state = true;
+			pr_err("dp_lt1_state: %d\n", dp_lt1_state?1:0);
+		}
+#endif
 		DP_ERR("link training #1 failed\n");
 		goto end;
 	}

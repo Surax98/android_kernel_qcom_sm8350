@@ -900,6 +900,9 @@ static int dp_display_bind(struct device *dev, struct device *master,
 	dp->priv = drm->dev_private;
 	msm_register_vm_event(master, dev, &vm_event_ops,
 			(void *)&dp->dp_display);
+#ifdef CONFIG_LGE_DISPLAY_COMMON
+	lge_dp_drv_init(&dp->dp_display);
+#endif
 end:
 	return rc;
 }
@@ -1369,6 +1372,13 @@ static int dp_display_process_hpd_high(struct dp_display_private *dp)
 
 	if (!dp->dp_display.base_connector)
 		goto end;
+#if defined(CONFIG_LGE_DISPLAY_COMMON)
+	if (dp_display_state_is(DP_STATE_CONNECTED) &&
+			 !dp_display_state_is(DP_STATE_READY)) {
+		dp->panel->skip_aux_recfg(dp->panel, true);
+	} else
+		dp->panel->skip_aux_recfg(dp->panel, false);
+#endif
 
 	rc = dp->panel->read_sink_caps(dp->panel,
 			dp->dp_display.base_connector, dp->hpd->multi_func);
@@ -1396,6 +1406,9 @@ static int dp_display_process_hpd_high(struct dp_display_private *dp)
 	dp->process_hpd_connect = false;
 
 	dp_display_set_mst_mgr_state(dp, true);
+#ifdef CONFIG_LGE_DISPLAY_COMMON
+	lge_set_dp_hpd(&dp->dp_display, 1);
+#endif
 
 	/* all dp resource init are complete */
 	complete_all(&dp->res_init_comp);
@@ -1479,6 +1492,10 @@ static int dp_display_process_hpd_low(struct dp_display_private *dp)
 
 	dp_display_state_remove(DP_STATE_CONNECTED);
 	dp->process_hpd_connect = false;
+#ifdef CONFIG_LGE_DISPLAY_COMMON
+	lge_set_dp_hpd(&dp->dp_display, 0);
+	dp->panel->skip_aux_recfg(dp->panel, false);
+#endif
 	dp_audio_enable(dp, false);
 
 	if (dp->mst.mst_active) {

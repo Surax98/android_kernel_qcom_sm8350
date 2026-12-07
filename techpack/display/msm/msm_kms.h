@@ -135,6 +135,9 @@ struct msm_kms_funcs {
 	/* topology dsc information */
 	int (*get_dsc_count)(const struct msm_kms *kms,
 			u32 hdisplay, u32 *num_dsc);
+#if IS_ENABLED(CONFIG_LGE_DISPLAY_COMMON)
+	bool (*check_for_simulation_panel)(struct msm_kms *kms);
+#endif
 };
 
 struct msm_kms {

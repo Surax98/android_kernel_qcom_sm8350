@@ -21,6 +21,10 @@
 #include "sde_rm.h"
 #include "sde_vm.h"
 #include <drm/drm_probe_helper.h>
+#if IS_ENABLED(CONFIG_LGE_DISPLAY_COMMON)
+#include "lge/brightness/lge_brightness.h"
+#include "lge/ambient/lge_backlight_ex.h"
+#endif
 
 #define BL_NODE_NAME_SIZE 32
 #define HDR10_PLUS_VSIF_TYPE_CODE      0x81
@@ -103,6 +107,9 @@ static int sde_backlight_device_update_status(struct backlight_device *bd)
 	int rc = 0;
 	struct sde_kms *sde_kms;
 	struct sde_vm_ops *vm_ops;
+#if IS_ENABLED(CONFIG_LGE_DISPLAY_COMMON)
+	return lge_backlight_device_update_status(bd);
+#endif
 	u32 bl_max_level = 0;
 	u32 brightness_max_level = 0;
 
@@ -244,7 +251,11 @@ static int sde_backlight_setup(struct sde_connector *c_conn,
 	props.type = BACKLIGHT_RAW;
 	props.power = FB_BLANK_UNBLANK;
 	props.max_brightness = brightness_max_level;
+#if IS_ENABLED(CONFIG_LGE_DISPLAY_COMMON)
+	props.brightness = display->panel->lge.default_brightness;
+#else
 	props.brightness = brightness_max_level;
+#endif
 	snprintf(bl_node_name, BL_NODE_NAME_SIZE, "panel%u-backlight",
 							display_count);
 	c_conn->bl_device = backlight_device_register(bl_node_name, dev->dev,
@@ -255,6 +266,10 @@ static int sde_backlight_setup(struct sde_connector *c_conn,
 		c_conn->bl_device = NULL;
 		return -ENODEV;
 	}
+#if IS_ENABLED(CONFIG_LGE_DISPLAY_COMMON)
+	if(display->panel->bl_config.type != DSI_BACKLIGHT_WLED)
+		display->panel->bl_config.raw_bd = c_conn->bl_device;
+#endif
 	c_conn->thermal_max_brightness = brightness_max_level;
 
 	/**
@@ -1099,6 +1114,11 @@ void sde_connector_destroy(struct drm_connector *connector)
 		drm_property_blob_put(c_conn->blob_mode_info);
 	if (c_conn->blob_ext_hdr)
 		drm_property_blob_put(c_conn->blob_ext_hdr);
+#if IS_ENABLED(CONFIG_LGE_DISPLAY_COMMON)
+	if (c_conn->connector_type == DRM_MODE_CONNECTOR_DSI) {
+	    lge_backlight_ex_destroy(c_conn);
+	}
+#endif
 
 	if (c_conn->cdev)
 		backlight_cdev_unregister(c_conn->cdev);
@@ -3104,6 +3124,9 @@ struct drm_connector *sde_connector_init(struct drm_device *dev,
 		SDE_ERROR("failed to setup backlight, rc=%d\n", rc);
 		goto error_cleanup_fence;
 	}
+#if IS_ENABLED(CONFIG_LGE_DISPLAY_COMMON)
+	lge_backlight_ex_setup(c_conn, dev);
+#endif
 
 	/* create properties */
 	msm_property_init(&c_conn->property_info, &c_conn->base.base, dev,
