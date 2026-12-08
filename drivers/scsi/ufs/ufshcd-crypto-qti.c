@@ -304,8 +304,15 @@ static int ufshcd_hba_init_crypto_qti_spec(struct ufs_hba *hba,
 	if (num_slots > 0)
 		--num_slots;
 #endif
+	/*
+	 * Without a hardware key manager (e.g. SDM845) keys are standard
+	 * keys programmed through TZ; advertising only wrapped keys sends
+	 * all inline crypto (FBE, metadata) to blk-crypto-fallback.
+	 */
 	hba->ksm = keyslot_manager_create(hba->dev, num_slots,
-				ksm_ops, BLK_CRYPTO_FEATURE_WRAPPED_KEYS,
+				ksm_ops, BLK_CRYPTO_FEATURE_WRAPPED_KEYS |
+				(IS_ENABLED(CONFIG_QTI_HW_KEY_MANAGER) ? 0 :
+				 BLK_CRYPTO_FEATURE_STANDARD_KEYS),
 				crypto_modes_supported, hba);
 
 	if (!hba->ksm) {
