@@ -1,0 +1,15 @@
+# SPDX-License-Identifier: GPL-2.0
+#
+# Immersion TouchSense (tspdrv) haptics, from LG sdm845 4.9 (judy).
+# Only the DW7800 backend used by judyln is ported.
+#
+
+menu "Tspdrv support"
+
+config TSPDRV
+	tristate "TouchSense driver support"
+	default n
+
+source "drivers/tspdrv/dw7800/Kconfig"
+
+endmenu
