@@ -1955,6 +1955,23 @@ static int _sde_rm_get_hw_blk_for_cont_splash(struct sde_rm *rm,
 					iter_dsc.blk->id)))
 			continue;
 
+		/*
+		 * Legacy CTLs cannot report active DSCs; take the DSCs that
+		 * sit on the staged mixers' paths (DSC_n with LM_n).
+		 * shortcut: assumes the bootloader pairs LM_n with DSC_n.
+		 */
+		if (!ctl->ops.read_active_status) {
+			int k;
+			bool on_path = false;
+
+			for (k = 0; k < splash_display->lm_cnt; k++)
+				if (splash_display->lm_ids[k] - LM_0 ==
+						iter_dsc.blk->id - DSC_0)
+					on_path = true;
+			if (!on_path)
+				continue;
+		}
+
 		splash_display->dsc_ids[splash_display->dsc_cnt++] =
 				iter_dsc.blk->id;
 		SDE_DEBUG("CTL[%d] path, using dsc[%d]\n",
@@ -2018,8 +2035,13 @@ int sde_rm_cont_splash_res_init(struct msm_drm_private *priv,
 			splash_display->cont_splash_enabled = true;
 			splash_display->ctl_ids[splash_display->ctl_cnt++] =
 				iter_c.blk->id;
+			index++;
+		} else if (!ctl->ops.read_active_status) {
+			/* legacy CTL (sdm845): the bootloader's CTL can be any */
+			continue;
+		} else {
+			index++;
 		}
-		index++;
 	}
 
 	return 0;
