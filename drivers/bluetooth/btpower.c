@@ -570,6 +570,10 @@ static int bluetooth_power(int on)
 
 	pr_debug("%s: on: %d\n", __func__, on);
 
+	/* no matching DT node: the ioctl must not oops on NULL pdata */
+	if (!bt_power_pdata)
+		return -ENODEV;
+
 	if (on == 1) {
 		rc = bt_power_vreg_set(BT_POWER_ENABLE);
 		if (rc < 0) {
