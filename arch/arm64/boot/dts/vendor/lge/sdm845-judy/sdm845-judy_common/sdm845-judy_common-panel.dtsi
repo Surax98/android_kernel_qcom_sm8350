@@ -30,6 +30,10 @@
 #include <dt-bindings/clock/mdss-10nm-pll-clk.h>
 
 &dsi_sw49408_dsc_1440_2880_cmd {
+	/* 5.4: single DSI on ctrl/phy 0 (4.9: per-panel display node) */
+	qcom,dsi-ctrl-num = <0>;
+	qcom,dsi-phy-num = <0>;
+	qcom,dsi-select-clocks = "mux_byte_clk0", "mux_pixel_clk0";
 	qcom,panel-supply-entries = <&lge_dsi_panel_pwr_supply>;
 	qcom,mdss-dsi-bl-pmic-control-type = "bl_ctrl_wled";
 	qcom,mdss-dsi-bl-min-level = <1>;
@@ -47,6 +51,10 @@
 };
 
 &dsi_sw49409_dsc_1440_2880_cmd {
+	/* 5.4: single DSI on ctrl/phy 0 (4.9: per-panel display node) */
+	qcom,dsi-ctrl-num = <0>;
+	qcom,dsi-phy-num = <0>;
+	qcom,dsi-select-clocks = "mux_byte_clk0", "mux_pixel_clk0";
 	qcom,panel-supply-entries = <&lge_dsi_panel_pwr_supply>;
 	qcom,mdss-dsi-bl-pmic-control-type = "bl_ctrl_wled";
 	qcom,mdss-dsi-bl-min-level = <1>;
@@ -65,6 +73,10 @@
 };
 
 &dsi_sw49410_dsc_1440_3120_cmd {
+	/* 5.4: single DSI on ctrl/phy 0 (4.9: per-panel display node) */
+	qcom,dsi-ctrl-num = <0>;
+	qcom,dsi-phy-num = <0>;
+	qcom,dsi-select-clocks = "mux_byte_clk0", "mux_pixel_clk0";
 	qcom,panel-supply-entries = <&lge_dsi_panel_pwr_supply>;
 	qcom,mdss-dsi-bl-pmic-control-type = "bl_ctrl_wled";
 	qcom,mdss-dsi-bl-min-level = <1>;
@@ -83,6 +95,10 @@
 };
 
 &dsi_sw49410_rev1_dsc_1440_3120_cmd {
+	/* 5.4: single DSI on ctrl/phy 0 (4.9: per-panel display node) */
+	qcom,dsi-ctrl-num = <0>;
+	qcom,dsi-phy-num = <0>;
+	qcom,dsi-select-clocks = "mux_byte_clk0", "mux_pixel_clk0";
 	qcom,panel-supply-entries = <&lge_dsi_panel_pwr_supply>;
 	qcom,mdss-dsi-bl-pmic-control-type = "bl_ctrl_wled";
 	qcom,mdss-dsi-bl-min-level = <1>;
@@ -101,6 +117,10 @@
 };
 
 &dsi_sw43402_dsc_qhd_cmd {
+	/* 5.4: single DSI on ctrl/phy 0 (4.9: per-panel display node) */
+	qcom,dsi-ctrl-num = <0>;
+	qcom,dsi-phy-num = <0>;
+	qcom,dsi-select-clocks = "mux_byte_clk0", "mux_pixel_clk0";
 	qcom,mdss-dsi-bl-pmic-control-type = "bl_ctrl_dcs";
 	qcom,mdss-dsi-bl-min-level = <0>;
 	qcom,mdss-dsi-bl-max-level = <511>;
@@ -117,6 +137,10 @@
 };
 
 &dsi_sw43410_dsc_qhd_cmd {
+	/* 5.4: single DSI on ctrl/phy 0 (4.9: per-panel display node) */
+	qcom,dsi-ctrl-num = <0>;
+	qcom,dsi-phy-num = <0>;
+	qcom,dsi-select-clocks = "mux_byte_clk0", "mux_pixel_clk0";
 	qcom,panel-supply-entries = <&lge_dsi_panel_pwr_supply>;
 	qcom,mdss-dsi-bl-pmic-control-type = "bl_ctrl_dcs";
 	qcom,mdss-dsi-bl-min-level = <10>;
@@ -137,6 +161,10 @@
 };
 
 &dsi_sw43408_dsc_qhd_cmd {
+	/* 5.4: single DSI on ctrl/phy 0 (4.9: per-panel display node) */
+	qcom,dsi-ctrl-num = <0>;
+	qcom,dsi-phy-num = <0>;
+	qcom,dsi-select-clocks = "mux_byte_clk0", "mux_pixel_clk0";
 	qcom,panel-supply-entries = <&lge_dsi_panel_pwr_supply>;
 	qcom,mdss-dsi-bl-pmic-control-type = "bl_ctrl_dcs";
 	qcom,mdss-dsi-bl-min-level = <10>;
@@ -156,6 +184,10 @@
 };
 
 &dsi_sw43408a_pre_pp_dsc_qhd_cmd {
+	/* 5.4: single DSI on ctrl/phy 0 (4.9: per-panel display node) */
+	qcom,dsi-ctrl-num = <0>;
+	qcom,dsi-phy-num = <0>;
+	qcom,dsi-select-clocks = "mux_byte_clk0", "mux_pixel_clk0";
 	qcom,panel-supply-entries = <&lge_dsi_panel_pwr_supply>;
 	qcom,mdss-dsi-bl-pmic-control-type = "bl_ctrl_dcs";
 	qcom,mdss-dsi-bl-min-level = <10>;
@@ -175,6 +207,10 @@
 };
 
 &dsi_sw43408a_pp0_dsc_qhd_cmd {
+	/* 5.4: single DSI on ctrl/phy 0 (4.9: per-panel display node) */
+	qcom,dsi-ctrl-num = <0>;
+	qcom,dsi-phy-num = <0>;
+	qcom,dsi-select-clocks = "mux_byte_clk0", "mux_pixel_clk0";
 	qcom,panel-supply-entries = <&lge_dsi_panel_pwr_supply>;
 	qcom,mdss-dsi-bl-pmic-control-type = "bl_ctrl_dcs";
 	qcom,mdss-dsi-bl-min-level = <10>;
@@ -194,6 +230,10 @@
 };
 
 &dsi_sw43408a_pp1_dsc_qhd_cmd {
+	/* 5.4: single DSI on ctrl/phy 0 (4.9: per-panel display node) */
+	qcom,dsi-ctrl-num = <0>;
+	qcom,dsi-phy-num = <0>;
+	qcom,dsi-select-clocks = "mux_byte_clk0", "mux_pixel_clk0";
 	qcom,panel-supply-entries = <&lge_dsi_panel_pwr_supply>;
 	qcom,mdss-dsi-bl-pmic-control-type = "bl_ctrl_dcs";
 	qcom,mdss-dsi-bl-min-level = <10>;
@@ -213,6 +253,10 @@
 };
 
 &dsi_sw43408a_pp2_dsc_qhd_cmd {
+	/* 5.4: single DSI on ctrl/phy 0 (4.9: per-panel display node) */
+	qcom,dsi-ctrl-num = <0>;
+	qcom,dsi-phy-num = <0>;
+	qcom,dsi-select-clocks = "mux_byte_clk0", "mux_pixel_clk0";
 	qcom,panel-supply-entries = <&lge_dsi_panel_pwr_supply>;
 	qcom,mdss-dsi-bl-pmic-control-type = "bl_ctrl_dcs";
 	qcom,mdss-dsi-bl-min-level = <10>;
@@ -232,6 +276,10 @@
 };
 
 &dsi_sw43408a_pp3_dsc_qhd_cmd {
+	/* 5.4: single DSI on ctrl/phy 0 (4.9: per-panel display node) */
+	qcom,dsi-ctrl-num = <0>;
+	qcom,dsi-phy-num = <0>;
+	qcom,dsi-select-clocks = "mux_byte_clk0", "mux_pixel_clk0";
 	qcom,panel-supply-entries = <&lge_dsi_panel_pwr_supply>;
 	qcom,mdss-dsi-bl-pmic-control-type = "bl_ctrl_dcs";
 	qcom,mdss-dsi-bl-min-level = <10>;
@@ -251,6 +299,10 @@
 };
 
 &dsi_sw43408a_dv1_dsc_qhd_cmd {
+	/* 5.4: single DSI on ctrl/phy 0 (4.9: per-panel display node) */
+	qcom,dsi-ctrl-num = <0>;
+	qcom,dsi-phy-num = <0>;
+	qcom,dsi-select-clocks = "mux_byte_clk0", "mux_pixel_clk0";
 	qcom,panel-supply-entries = <&lge_dsi_panel_pwr_supply>;
 	qcom,mdss-dsi-bl-pmic-control-type = "bl_ctrl_dcs";
 	qcom,mdss-dsi-bl-min-level = <10>;
@@ -270,6 +322,10 @@
 };
 
 &dsi_sw43408a_dv2_dsc_qhd_cmd {
+	/* 5.4: single DSI on ctrl/phy 0 (4.9: per-panel display node) */
+	qcom,dsi-ctrl-num = <0>;
+	qcom,dsi-phy-num = <0>;
+	qcom,dsi-select-clocks = "mux_byte_clk0", "mux_pixel_clk0";
 	qcom,panel-supply-entries = <&lge_dsi_panel_pwr_supply>;
 	qcom,mdss-dsi-bl-pmic-control-type = "bl_ctrl_dcs";
 	qcom,mdss-dsi-bl-min-level = <10>;
@@ -289,6 +345,10 @@
 };
 
 &dsi_rm69299_fhd_cmd {
+	/* 5.4: single DSI on ctrl/phy 0 (4.9: per-panel display node) */
+	qcom,dsi-ctrl-num = <0>;
+	qcom,dsi-phy-num = <0>;
+	qcom,dsi-select-clocks = "mux_byte_clk0", "mux_pixel_clk0";
 	qcom,panel-supply-entries = <&lge_dsi_panel_pwr_supply>;
 	qcom,mdss-dsi-bl-pmic-control-type = "bl_ctrl_dcs";
 	qcom,mdss-dsi-bl-min-level = <10>;
@@ -308,6 +368,10 @@
 };
 
 &dsi_sim_cmd {
+	/* 5.4: single DSI on ctrl/phy 0 (4.9: per-panel display node) */
+	qcom,dsi-ctrl-num = <0>;
+	qcom,dsi-phy-num = <0>;
+	qcom,dsi-select-clocks = "mux_byte_clk0", "mux_pixel_clk0";
 	qcom,panel-supply-entries = <&lge_dsi_panel_pwr_supply>;
 	qcom,mdss-dsi-bl-pmic-control-type = "bl_ctrl_wled";
 	qcom,platform-reset-gpio = <&tlmm 6 0>;
@@ -457,4 +521,11 @@
 	pinctrl-1 = <&sde_dsi_suspend &sde_te_suspend &extra_ldo_panel_power_suspend>;
 
 	qcom,dsi-default-panel = <&dsi_sw49410_rev1_dsc_1440_3120_cmd>;
+};
+
+/* 5.4: neither DP (no 10nm DP PLL) nor SDE writeback is built for sdm845;
+ * listing them keeps the msm_drm component master from ever binding. */
+&mdss_mdp {
+	connectors = <&sde_rscc &sde_dsi>;
+	#cooling-cells = <2>;	/* 5.4 sde backlight cooling device */
 };
