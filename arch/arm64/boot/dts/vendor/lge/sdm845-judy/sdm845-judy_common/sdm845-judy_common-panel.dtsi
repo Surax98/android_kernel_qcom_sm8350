@@ -529,3 +529,13 @@
 	connectors = <&sde_rscc &sde_dsi>;
 	#cooling-cells = <2>;	/* 5.4 sde backlight cooling device */
 };
+
+/*
+ * BRINGUP: DP (USB-C alt mode) does not probe on 5.4 yet. While its node is
+ * enabled, dispcc's sync_state never runs and the boot-time clock hold keeps
+ * the DSI0 PLL prepared, so the first display power cycle restarts a PLL
+ * that was never reprogrammed and it fails to lock. Re-enable with DP.
+ */
+&sde_dp {
+	status = "disabled";
+};
