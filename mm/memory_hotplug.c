@@ -34,6 +34,7 @@
 #include <linux/stop_machine.h>
 #include <linux/hugetlb.h>
 #include <linux/memblock.h>
+#include <linux/page_owner.h>
 #include <linux/compaction.h>
 #include <linux/rmap.h>
 
