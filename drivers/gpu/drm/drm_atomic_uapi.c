@@ -565,6 +565,11 @@ static int drm_atomic_plane_set_property(struct drm_plane *plane,
 	} else if (property == plane->blend_mode_property) {
 		state->pixel_blend_mode = val;
 	} else if (property == plane->rotation_property) {
+#ifdef CONFIG_ARCH_SDM845
+		/* msm-4.9 era sdm845 hwcomposer sends 0 for "no rotation" */
+		if (!(val & DRM_MODE_ROTATE_MASK))
+			val |= DRM_MODE_ROTATE_0;
+#endif
 		if (!is_power_of_2(val & DRM_MODE_ROTATE_MASK)) {
 			DRM_DEBUG_ATOMIC("[PLANE:%d:%s] bad rotation bitmask: 0x%llx\n",
 					 plane->base.id, plane->name, val);

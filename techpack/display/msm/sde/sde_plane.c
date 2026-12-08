@@ -1643,6 +1643,10 @@ void sde_plane_secure_ctrl_xin_client(struct drm_plane *plane,
  * @catalog: Pointer to mdss configuration
  * return: none
  */
+#ifdef CONFIG_ARCH_SDM845
+static struct drm_property *sde_shared_rot_prop;
+#endif
+
 static void sde_plane_rot_install_properties(struct drm_plane *plane,
 	struct sde_mdss_cfg *catalog)
 {
@@ -1662,12 +1666,32 @@ static void sde_plane_rot_install_properties(struct drm_plane *plane,
 	if (!psde->is_virtual && psde->features & BIT(SDE_SSPP_TRUE_INLINE_ROT))
 		supported_rotations |= DRM_MODE_ROTATE_90 | DRM_MODE_ROTATE_270;
 
+#ifdef CONFIG_ARCH_SDM845
+	/*
+	 * The msm-4.9 era sdm845 hwcomposer resolves property ids by name
+	 * once and uses them on every plane, like the shared msm plane
+	 * properties; per-plane "rotation" ids make its commits fail with
+	 * -ENOENT. Share one rotation property across planes as 4.9 did.
+	 * shortcut: mask of the first plane; sdm845 has no true inline rot.
+	 */
+	if (sde_shared_rot_prop && sde_shared_rot_prop->dev == plane->dev) {
+		drm_object_attach_property(&plane->base, sde_shared_rot_prop,
+				DRM_MODE_ROTATE_0);
+		if (plane->state)
+			plane->state->rotation = DRM_MODE_ROTATE_0;
+		plane->rotation_property = sde_shared_rot_prop;
+		return;
+	}
+#endif
 	ret = drm_plane_create_rotation_property(plane,
 			DRM_MODE_ROTATE_0, supported_rotations);
 	if (ret) {
 		DRM_ERROR("create rotation property failed: %d\n", ret);
 		return;
 	}
+#ifdef CONFIG_ARCH_SDM845
+	sde_shared_rot_prop = plane->rotation_property;
+#endif
 }
 
 void sde_plane_clear_multirect(const struct drm_plane_state *drm_state)
