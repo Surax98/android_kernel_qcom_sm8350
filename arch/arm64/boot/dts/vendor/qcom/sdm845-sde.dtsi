@@ -85,6 +85,7 @@
 
 		qcom,sde-dsc-off = <0x81000 0x81400 0x81800 0x81c00>;
 		qcom,sde-dsc-size = <0x140>;
+		qcom,sde-dsc-pair-mask = <2 1 4 3>;	/* 5.4: DSC0+1, DSC2+3 */
 
 		qcom,sde-dither-off = <0x30e0 0x30e0 0x30e0 0x30e0 0x0>;
 		qcom,sde-dither-version = <0x00010000>;
@@ -116,6 +117,7 @@
 		qcom,sde-sspp-csc-off = <0x1a00>;
 		qcom,sde-csc-type = "csc-10bit";
 		qcom,sde-qseed-type = "qseedv3";
+		qcom,sde-qseed-sw-lib-rev = "qseedv3";	/* 5.4 name of qseed-type */
 		qcom,sde-sspp-qseed-off = <0xa00>;
 		qcom,sde-mixer-linewidth = <2560>;
 		qcom,sde-sspp-linewidth = <2560>;
