@@ -1532,10 +1532,11 @@ int pil_desc_init(struct pil_desc *desc)
 			/* Get Global minidump ToC*/
 			g_md_toc = qcom_smem_get(QCOM_SMEM_HOST_ANY,
 				SBL_MINIDUMP_SMEM_ID, &size);
-			if (PTR_ERR(g_md_toc) == -EPROBE_DEFER) {
-				g_md_toc = NULL;
+			if (PTR_ERR(g_md_toc) == -EPROBE_DEFER)
 				pr_err("SMEM is not initialized.\n");
-			}
+			/* SDM845 bootloaders have no minidump ToC (-ENOENT) */
+			if (IS_ERR(g_md_toc))
+				g_md_toc = NULL;
 		}
 		if (g_md_toc && g_md_toc->md_toc_init == true) {
 			ss_toc_addr = &g_md_toc->md_ss_toc[desc->minidump_id];
