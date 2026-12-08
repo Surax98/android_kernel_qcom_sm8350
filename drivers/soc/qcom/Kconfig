@@ -1252,6 +1252,14 @@ config QTI_CRYPTO_TZ
 	 programmed and managed through SCM calls to TZ where ICE driver
 	 will configure keys.
 
+config QTI_CRYPTO_LEGACY_TZ
+	bool "Use the legacy TZ ICE key SCM calls"
+	depends on QTI_CRYPTO_TZ
+	help
+	 Say 'Y' for older TZ (e.g. SDM845) that only implements the ICE key
+	 config/invalidate calls without the crypto engine type argument
+	 (TZ_ES_CONFIG_SET_ICE_KEY 0x4, TZ_ES_INVALIDATE_ICE_KEY 0x3).
+
 config QTI_CRYPTO_FDE
 	tristate "Enable common crypto functionality used for FDE"
 	depends on QTI_CRYPTO_COMMON

@@ -1935,6 +1935,15 @@ int __qcom_scm_config_set_ice_key(struct device *dev, uint32_t index,
 	desc.arginfo = QCOM_SCM_ARGS(6, QCOM_SCM_VAL, QCOM_SCM_RW, QCOM_SCM_VAL,
 				     QCOM_SCM_VAL, QCOM_SCM_VAL, QCOM_SCM_VAL);
 
+	/* Older TZ (SDM845) has no crypto engine type argument */
+	if (IS_ENABLED(CONFIG_QTI_CRYPTO_LEGACY_TZ)) {
+		desc.cmd = QCOM_SCM_ES_CONFIG_SET_ICE_KEY_LEGACY;
+		desc.args[5] = 0;
+		desc.arginfo = QCOM_SCM_ARGS(5, QCOM_SCM_VAL, QCOM_SCM_RW,
+					     QCOM_SCM_VAL, QCOM_SCM_VAL,
+					     QCOM_SCM_VAL);
+	}
+
 	return qcom_scm_call_noretry(dev, &desc);
 }
 
@@ -1950,6 +1959,12 @@ int __qcom_scm_clear_ice_key(struct device *dev, uint32_t index,
 	desc.args[0] = index;
 	desc.args[1] = food;
 	desc.arginfo = QCOM_SCM_ARGS(2);
+
+	if (IS_ENABLED(CONFIG_QTI_CRYPTO_LEGACY_TZ)) {
+		desc.cmd = QCOM_SCM_ES_INVALIDATE_ICE_KEY_LEGACY;
+		desc.args[1] = 0;
+		desc.arginfo = QCOM_SCM_ARGS(1);
+	}
 
 	return qcom_scm_call_noretry(dev, &desc);
 }
