@@ -31,6 +31,11 @@ LINUXINCLUDE    += -include $(srctree)/techpack/display/config/gki_holidispconf.
      endif
 endif
 
+ifeq ($(CONFIG_ARCH_SDM845), y)
+include $(srctree)/techpack/display/config/sdm845disp.conf
+LINUXINCLUDE    += -include $(srctree)/techpack/display/config/sdm845dispconf.h
+endif
+
 LINUXINCLUDE    += \
 		   -I$(srctree)/techpack/display/include/uapi/display \
 		   -I$(srctree)/techpack/display/include
