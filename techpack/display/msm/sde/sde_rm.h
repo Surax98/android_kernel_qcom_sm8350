@@ -345,6 +345,8 @@ static inline const struct sde_rm_topology_def*
 		struct sde_rm *rm,
 		enum sde_rm_topology_name topology)
 {
+	int i;
+
 	if ((!rm) || (topology <= SDE_RM_TOPOLOGY_NONE) ||
 			(topology >= SDE_RM_TOPOLOGY_MAX)) {
 		pr_err("invalid arguments: rm:%d topology:%d\n",
@@ -353,7 +355,15 @@ static inline const struct sde_rm_topology_def*
 		return ERR_PTR(-EINVAL);
 	}
 
-	return &rm->topology_tbl[topology];
+	/*
+	 * g_top_table (pre-CTL v1, e.g. SDM845) has no VDC rows, so it is
+	 * not indexed by enum value: look the row up by name.
+	 */
+	for (i = 0; i < SDE_RM_TOPOLOGY_MAX; i++)
+		if (rm->topology_tbl[i].top_name == topology)
+			return &rm->topology_tbl[i];
+
+	return ERR_PTR(-EINVAL);
 }
 
 /**
@@ -366,6 +376,8 @@ static inline const struct sde_rm_topology_def*
 static inline int sde_rm_topology_get_num_lm(struct sde_rm *rm,
 		enum sde_rm_topology_name topology)
 {
+	const struct sde_rm_topology_def *def;
+
 	if ((!rm) || (topology <= SDE_RM_TOPOLOGY_NONE) ||
 			(topology >= SDE_RM_TOPOLOGY_MAX)) {
 		pr_err("invalid arguments: rm:%d topology:%d\n",
@@ -374,7 +386,8 @@ static inline int sde_rm_topology_get_num_lm(struct sde_rm *rm,
 		return -EINVAL;
 	}
 
-	return rm->topology_tbl[topology].num_lm;
+	def = sde_rm_topology_get_topology_def(rm, topology);
+	return IS_ERR(def) ? PTR_ERR(def) : def->num_lm;
 }
 
 /**

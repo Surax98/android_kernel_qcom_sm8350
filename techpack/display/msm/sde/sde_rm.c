@@ -2124,14 +2124,16 @@ static int _sde_rm_populate_requirements(
 		 * allocate same number of LM/PP blocks reserved for CWB
 		 */
 		reqs->topology =
-			&rm->topology_tbl[SDE_RM_TOPOLOGY_DUALPIPE_3DMERGE];
+			sde_rm_topology_get_topology_def(rm,
+				SDE_RM_TOPOLOGY_DUALPIPE_3DMERGE);
 
 		num_lm = sde_crtc_get_num_datapath(crtc_state->crtc,
 				conn_state->connector, crtc_state);
 
 		if (num_lm == 1)
 			reqs->topology =
-				&rm->topology_tbl[SDE_RM_TOPOLOGY_SINGLEPIPE];
+				sde_rm_topology_get_topology_def(rm,
+				SDE_RM_TOPOLOGY_SINGLEPIPE);
 		else if (num_lm == 0)
 			SDE_ERROR("Primary layer mixer is not set\n");
 
