@@ -385,13 +385,6 @@
 		pinctrl-0 = <&judy_camera_rear_ois2_en_default>;
 		vin-supply = <&pmi8998_bob>;
 	};
-	rpmh-regulator-ldoa22 {
-		pm8998_l22: regulator-l22 {
-			regulator-min-microvolt = <2800000>;
-			regulator-max-microvolt = <2800000>;
-			qcom,init-voltage = <2800000>;
-		};
-	};
 };
 
 &cam_cci {
@@ -687,4 +680,11 @@
 		clock-cntl-level = "turbo";
 		clock-rates = <24000000>;
 	};
+};
+
+/* msm-4.9 nested rpmh regulator overrides, retargeted for 5.4 */
+&pm8998_l22 {
+	regulator-min-microvolt = <2800000>;
+	regulator-max-microvolt = <2800000>;
+	qcom,init-voltage = <2800000>;
 };

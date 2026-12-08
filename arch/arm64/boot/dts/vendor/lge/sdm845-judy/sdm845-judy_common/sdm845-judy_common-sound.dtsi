@@ -122,39 +122,8 @@
 
 //Comparator for 2Vrms Hi-Fi
 //Enable LDO19A Regulator if ESS Chip is installed
-	 rpmh-regulator-ldoa19 {
-		status = "ok";
-		pm8998_l19: regulator-l19 {
-				regulator-min-microvolt = <3300000>;
-				regulator-max-microvolt = <3300000>;
-				qcom,init-voltage = <3300000>;
-				qcom,vdd-voltage-level = <3300000 3300000>;
-				regulator-always-on;
-				status = "okay";
-			};
-	};
 
-	rpmh-regulator-ldoa16 {
-		status = "ok";
-		pm8998_l16: regulator-l16 {
-				regulator-min-microvolt = <2700000>;
-				regulator-max-microvolt = <2700000>;
-				qcom,init-voltage = <2700000>;
-				qcom,vdd-voltage-level = <2700000 2700000>;
-				status = "okay";
-			};
-	};
 
-	rpmh-regulator-ldoa28 {
-		status = "ok";
-		pm8998_l28: regulator-l28 {
-				regulator-min-microvolt = <1800000>;
-				regulator-max-microvolt = <1800000>;
-				qcom,init-voltage = <1800000>;
-				qcom,vdd-voltage-level = <1800000 1800000>;
-				status = "okay";
-			};
-	};
 
 	wcd_usbc_analog_en1_gpio: msm_cdc_pinctrl@49 {
 		status = "disabled";
@@ -293,3 +262,28 @@
 	};
 };
 
+/* msm-4.9 nested rpmh regulator overrides, retargeted for 5.4 */
+&pm8998_l19 {
+	regulator-min-microvolt = <3300000>;
+	regulator-max-microvolt = <3300000>;
+	qcom,init-voltage = <3300000>;
+	qcom,vdd-voltage-level = <3300000 3300000>;
+	regulator-always-on;
+	status = "okay";
+};
+
+&pm8998_l16 {
+	regulator-min-microvolt = <2700000>;
+	regulator-max-microvolt = <2700000>;
+	qcom,init-voltage = <2700000>;
+	qcom,vdd-voltage-level = <2700000 2700000>;
+	status = "okay";
+};
+
+&pm8998_l28 {
+	regulator-min-microvolt = <1800000>;
+	regulator-max-microvolt = <1800000>;
+	qcom,init-voltage = <1800000>;
+	qcom,vdd-voltage-level = <1800000 1800000>;
+	status = "okay";
+};

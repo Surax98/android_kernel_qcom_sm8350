@@ -586,13 +586,6 @@
 		vin-supply = <&pmi8998_bob>;
 	};
 
-	rpmh-regulator-ldoa22 {
-		pm8998_l22: regulator-l22 {
-			regulator-min-microvolt = <1800000>;
-			regulator-max-microvolt = <1800000>;
-			qcom,init-voltage = <1800000>;
-		};
-	};
 
 	qcom,cam_smmu {
 		msm_cam_smmu_icp {
@@ -1135,4 +1128,11 @@
 		clock-cntl-level = "turbo";
 		clock-rates = <24000000>;
 	};
+};
+
+/* msm-4.9 nested rpmh regulator overrides, retargeted for 5.4 */
+&pm8998_l22 {
+	regulator-min-microvolt = <1800000>;
+	regulator-max-microvolt = <1800000>;
+	qcom,init-voltage = <1800000>;
 };

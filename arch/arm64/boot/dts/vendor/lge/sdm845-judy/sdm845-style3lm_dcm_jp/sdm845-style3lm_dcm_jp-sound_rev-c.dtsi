@@ -29,17 +29,6 @@
 };
 
 &soc {
-	rpmh-regulator-ldoa19 {
-		status = "ok";
-		pm8998_l19: regulator-l19 {
-				regulator-min-microvolt = <3300000>;
-				regulator-max-microvolt = <3300000>;
-				qcom,init-voltage = <3300000>;
-				qcom,vdd-voltage-level = <3300000 3300000>;
-				regulator-always-on;
-				status = "okay";
-			};
-	};
 	
 };
 
@@ -56,4 +45,14 @@
 			status = "okay";
 		};
 	};
+};
+
+/* msm-4.9 nested rpmh regulator overrides, retargeted for 5.4 */
+&pm8998_l19 {
+	regulator-min-microvolt = <3300000>;
+	regulator-max-microvolt = <3300000>;
+	qcom,init-voltage = <3300000>;
+	qcom,vdd-voltage-level = <3300000 3300000>;
+	regulator-always-on;
+	status = "okay";
 };

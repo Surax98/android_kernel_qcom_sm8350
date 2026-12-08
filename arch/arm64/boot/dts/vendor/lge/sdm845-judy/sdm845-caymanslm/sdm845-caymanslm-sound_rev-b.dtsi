@@ -45,16 +45,6 @@
 	};
 */
 /* LNA */
-	rpmh-regulator-ldoa16 {
-		status = "ok";
-		pm8998_l16: regulator-l16 {
-				regulator-min-microvolt = <2700000>;
-				regulator-max-microvolt = <2700000>;
-				qcom,init-voltage = <2700000>;
-				qcom,vdd-voltage-level = <2700000 2700000>;
-				status = "okay";
-			};
-	};
 
 };
 
@@ -63,4 +53,13 @@
 		/* to register multi codec dai for tfa9878 */
 		lge,ras-spk-amp = <1>;
 	};
+};
+
+/* msm-4.9 nested rpmh regulator overrides, retargeted for 5.4 */
+&pm8998_l16 {
+	regulator-min-microvolt = <2700000>;
+	regulator-max-microvolt = <2700000>;
+	qcom,init-voltage = <2700000>;
+	qcom,vdd-voltage-level = <2700000 2700000>;
+	status = "okay";
 };

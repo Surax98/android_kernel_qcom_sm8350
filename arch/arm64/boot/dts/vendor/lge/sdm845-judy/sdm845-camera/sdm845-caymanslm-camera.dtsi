@@ -407,13 +407,6 @@
 		vin-supply = <&pmi8998_bob>;
 	};
 
-	rpmh-regulator-ldoa14 {
-		pm8998_l14: regulator-l14 {
-			regulator-min-microvolt = <1800000>;
-			regulator-max-microvolt = <1800000>;
-			qcom,init-voltage = <1800000>;
-		};
-	};
 };
 
 &cam_cci {
@@ -726,3 +719,9 @@
 	};
 };
 
+/* msm-4.9 nested rpmh regulator overrides, retargeted for 5.4 */
+&pm8998_l14 {
+	regulator-min-microvolt = <1800000>;
+	regulator-max-microvolt = <1800000>;
+	qcom,init-voltage = <1800000>;
+};
