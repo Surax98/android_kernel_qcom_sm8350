@@ -6220,8 +6220,16 @@ int dsi_display_dev_probe(struct platform_device *pdev)
 	if (boot_disp->boot_disp_en) {
 		/* The panel name should be same as UEFI name index */
 		panel_node = of_find_node_by_name(mdp_node, boot_disp->name);
-		if (!panel_node)
+		if (!panel_node) {
 			DSI_WARN("panel_node %s not found\n", boot_disp->name);
+			/*
+			 * Bootloaders of msm-4.9 SDE devices (LG SDM845) name
+			 * their per-panel "<panel>_display" nodes, which 5.4
+			 * does not have: use the default panel instead.
+			 */
+			panel_node = of_parse_phandle(node,
+					"qcom,dsi-default-panel", 0);
+		}
 	} else {
 		panel_node = of_parse_phandle(node,
 				"qcom,dsi-default-panel", 0);
