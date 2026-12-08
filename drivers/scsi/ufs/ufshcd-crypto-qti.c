@@ -84,7 +84,12 @@ int ufshcd_crypto_qti_prep_lrbp_crypto(struct ufs_hba *hba,
 
 	lrbp->crypto_enable = true;
 	lrbp->crypto_key_slot = bc->bc_keyslot;
-	lrbp->data_unit_num = bc->bc_dun[0];
+	/* Legacy ice ext4 (msm-4.9 PFK) uses the 4K LBA as the DUN */
+	if (bc->is_ext4)
+		lrbp->data_unit_num = req->bio->bi_iter.bi_sector >>
+				      ICE_CRYPTO_DATA_UNIT_4_KB;
+	else
+		lrbp->data_unit_num = bc->bc_dun[0];
 
 	return 0;
 }
