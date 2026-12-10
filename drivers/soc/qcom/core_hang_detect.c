@@ -322,7 +322,8 @@ static int msm_hang_detect_probe(struct platform_device *pdev)
 
 	for_each_possible_cpu(cpu) {
 		cpu_node = of_get_cpu_node(cpu, NULL);
-		if (cpu_node != NULL) {
+		/* treg/creg hold num_regs entries; 4.9 left the rest 0 (skipped) */
+		if (cpu_node != NULL && cpu < num_regs) {
 			hang_det->threshold[cpu] = treg[cpu];
 			hang_det->config[cpu] = creg[cpu];
 			cpu_count++;
