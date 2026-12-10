@@ -4424,6 +4424,10 @@ static void _sde_kms_update_pm_qos_irq_request(struct sde_kms *sde_kms)
 		return;
 	}
 
+	/* no qcom,sde-qos-cpu-irq-latency: PM_QOS_DEFAULT_VALUE (-1) would become a 0 us resume-latency vote */
+	if ((s32)cpu_irq_latency < 0)
+		return;
+
 	for_each_cpu(cpu, &sde_kms->irq_cpu_mask) {
 		cpu_dev = get_cpu_device(cpu);
 		if (!cpu_dev) {
