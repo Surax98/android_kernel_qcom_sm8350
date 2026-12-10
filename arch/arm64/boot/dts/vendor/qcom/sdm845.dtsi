@@ -3342,9 +3342,14 @@
 			     <GIC_SPI 423 IRQ_TYPE_LEVEL_HIGH /* CE9 */ >,
 			     <GIC_SPI 424 IRQ_TYPE_LEVEL_HIGH /* CE10 */ >,
 			     <GIC_SPI 425 IRQ_TYPE_LEVEL_HIGH /* CE11 */ >;
-		qcom,iommu-dma-addr-pool = <0xa0000000 0x10000000>;
-		qcom,iommu-dma = "fastmap";
-		qcom,iommu-faults = "stall-disable", "non-fatal";
+		/*
+		 * The SDM845 WCN3990 firmware is handed physical addresses (MSA
+		 * over QMI) and msm-4.9 ran this context bank in S1 bypass
+		 * (qcom,smmu-s1-bypass). Translated fastmap let the firmware's
+		 * DMA land in unrelated pages: memory corruption and wedged
+		 * CPUs seconds after Android finished booting.
+		 */
+		qcom,iommu-dma = "bypass";
 		qcom,hyp_enabled;
 		qcom,wlan-msa-memory = <0x100000>;
 
