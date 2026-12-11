@@ -2904,7 +2904,10 @@ int tfa_tib_dsp_msgmulti(struct tfa_device *tfa,
 
 	/* Transfer buffered messages */
 	if (length == -1) {
-		int i, total_len = total[idx];
+		int total_len = total[idx];
+#if !defined(TFADSP_LEGACY_MULTI_MSG)
+		int i;
+#endif
 
 		/* No data found */
 		if (blob[idx] == NULL || buf == NULL) {
@@ -2916,6 +2919,11 @@ int tfa_tib_dsp_msgmulti(struct tfa_device *tfa,
 		pr_debug("%s: transfer blob (index %d)\n",
 			__func__, idx);
 
+#if defined(TFADSP_LEGACY_MULTI_MSG)
+		/* legacy SoftDSP: 'mm' | payload size (BE16), no terminating length word */
+		blob[idx][2] = (uint8_t)(((total_len - 4) >> 8) & 0xff);
+		blob[idx][3] = (uint8_t)((total_len - 4) & 0xff);
+#else
 #if defined(TFADSP_ADD_TOTAL_SIZE_TO_BLOB)
 		/* add total - specially merged fom legacy */
 		if (tfa->convert_dsp32) {
@@ -2934,6 +2942,7 @@ int tfa_tib_dsp_msgmulti(struct tfa_device *tfa,
 		}
 
 		total_len += len_word_in_bytes;
+#endif /* TFADSP_LEGACY_MULTI_MSG */
 		memcpy(buf, blob[idx], total_len);
 
 #if defined(TFADSP_DSP_BUFFER_POOL)
@@ -3014,6 +3023,15 @@ int tfa_tib_dsp_msgmulti(struct tfa_device *tfa,
 			return TFA98XX_ERROR_FAIL;
 #endif /* TFADSP_DSP_BUFFER_POOL */
 
+#if defined(TFADSP_LEGACY_MULTI_MSG)
+		/* legacy SoftDSP multi-msg header: 'mm' | size (set at transfer) */
+		blob[idx][0] = 'm';
+		blob[idx][1] = 'm';
+		blob[idx][2] = 0x0;
+		blob[idx][3] = 0x0;
+		blobptr[idx] = blob[idx] + 4;
+		total[idx] = 4;
+#else
 		/* add command ID for multi-msg = 0x008015 */
 		if (tfa->convert_dsp32) {
 			blob[idx][0] = 0x15;
@@ -3028,6 +3046,7 @@ int tfa_tib_dsp_msgmulti(struct tfa_device *tfa,
 		blobptr[idx] = blob[idx];
 		blobptr[idx] += len_word_in_bytes;
 		total[idx] = len_word_in_bytes;
+#endif /* TFADSP_LEGACY_MULTI_MSG */
 	}
 
 	/* Accumulate messages to buffer */
@@ -3043,6 +3062,14 @@ int tfa_tib_dsp_msgmulti(struct tfa_device *tfa,
 		return TFA98XX_ERROR_BUFFER_TOO_SMALL;
 	}
 
+#if defined(TFADSP_LEGACY_MULTI_MSG)
+	/* legacy: length field = message length in bytes (BE16) */
+	*blobptr[idx]++ = (uint8_t)((length >> 8) & 0xff);
+	*blobptr[idx]++ = (uint8_t)(length & 0xff);
+	memcpy(blobptr[idx], buf, length);
+	blobptr[idx] += length;
+	total[idx] += (length + 2);
+#else
 	/* add length field (length in words) to the multi message */
 	if (tfa->convert_dsp32) {
 		*blobptr[idx]++ = (uint8_t)((length / len_word_in_bytes) & 0xff);			/* lsb */
@@ -3057,6 +3084,7 @@ int tfa_tib_dsp_msgmulti(struct tfa_device *tfa,
 	memcpy(blobptr[idx], buf, length);
 	blobptr[idx] += length;
 	total[idx] += (length + len_word_in_bytes);
+#endif /* TFADSP_LEGACY_MULTI_MSG */
 
 	/* SetRe25 message is always the last message of the multi-msg */
 	pr_debug("%s: length (%d), [0]=0x%x-[1]=0x%x-[2]=0x%x\n",

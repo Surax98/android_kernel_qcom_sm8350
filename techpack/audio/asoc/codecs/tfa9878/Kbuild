@@ -18,7 +18,11 @@ ccflags-y += -I$(srctree)/$(src)/inc \
 	-DTFA_RECONFIG_WITHOUT_RESET \
 	-DTFA_USE_MANSTATE_TO_CHECK_COLD \
 	-DTFA_BYPASS_AT_START_FAILURE \
-	-DTFA_REDUCE_BYPASS_GAIN
+	-DTFA_REDUCE_BYPASS_GAIN \
+	-DTFADSP_LEGACY_MULTI_MSG
+
+# TFADSP_LEGACY_MULTI_MSG: the SDM845 ADSP SoftDSP takes LG msm-4.9's 'mm' multi-message
+# format (tfa_tib_dsp_msgblob), not the newer 0x008015 one (rejected with cause=2 on t103)
 
 # NXP code mixes enum tfa_error and enum tfa98xx_error on purpose (as built by LG)
 ccflags-y += -Wno-enum-conversion
