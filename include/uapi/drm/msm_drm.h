@@ -26,6 +26,10 @@
 #define __MSM_DRM_H__
 
 #include "drm.h"
+#ifndef __KERNEL__
+/* msm-4.9/4.19 userspace (SDM845 display HAL) expects the SDE uapi here */
+#include "sde_drm.h"
+#endif
 
 #if defined(__cplusplus)
 extern "C" {
