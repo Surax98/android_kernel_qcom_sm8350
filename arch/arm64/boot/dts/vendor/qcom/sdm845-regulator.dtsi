@@ -102,8 +102,9 @@
 		mx_cdev: mx-cdev-lvl {
 			compatible = "qcom,regulator-cooling-device";
 			regulator-cdev-supply = <&pm8998_s6_level>;
-			regulator-levels = <RPMH_REGULATOR_LEVEL_NOM
-					RPMH_REGULATOR_LEVEL_RETENTION>;
+			/* 5.4 regulator_cdev: state 0 = no floor, 1 = floor */
+			regulator-levels = <RPMH_REGULATOR_LEVEL_RETENTION
+					RPMH_REGULATOR_LEVEL_NOM>;
 			#cooling-cells = <2>;
 		};
 	};
