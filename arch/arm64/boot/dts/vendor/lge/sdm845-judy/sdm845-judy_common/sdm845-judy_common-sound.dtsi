@@ -106,7 +106,8 @@
 		qcom,msm-cpudai-tdm-group-port-id = <36896>;
 		qcom,msm-cpudai-tdm-clk-rate = <0>; // external clk
 		qcom,msm-cpudai-tdm-clk-internal = <0>; /* EBIT */
-		dai_tert_tdm_rx_0: qcom,msm-dai-q6-tdm-tert-rx-0 {
+		/* 5.4: no label here, a label on an overlay node gets a local phandle; use the base one */
+		qcom,msm-dai-q6-tdm-tert-rx-0 {
 			compatible = "qcom,msm-dai-q6-tdm";
 			qcom,msm-cpudai-tdm-dev-id = <36896>;
 			qcom,msm-cpudai-tdm-sync-mode = <1>; /* long sync mode */
