@@ -32,7 +32,7 @@
 #include <linux/slab.h>
 #include <linux/compat.h>
 #include <linux/delay.h>
-#include <asm/uaccess.h>
+#include <linux/uaccess.h>
 #include <linux/ktime.h>
 #include <linux/interrupt.h>
 #include <linux/irq.h>
@@ -49,7 +49,6 @@
 #include "gf_spi.h"
 #include "gf_common.h"
 
-#include <soc/qcom/lge/board_lge.h>
 
 #if defined(USE_SPI_BUS)
 #include <linux/spi/spi.h>
@@ -570,11 +569,11 @@ static long gf_ioctl(struct file *filp, unsigned int cmd, unsigned long arg)
 
 	if (_IOC_DIR(cmd) & _IOC_READ)
 		retval =
-			!access_ok(VERIFY_WRITE, (void __user *)arg,
+			!access_ok((void __user *)arg,
 					_IOC_SIZE(cmd));
 	if ((retval == 0) && (_IOC_DIR(cmd) & _IOC_WRITE))
 		retval =
-			!access_ok(VERIFY_READ, (void __user *)arg, _IOC_SIZE(cmd));
+			!access_ok((void __user *)arg, _IOC_SIZE(cmd));
 	if (retval)
 		return -EFAULT;
 
@@ -875,21 +874,52 @@ static const struct file_operations gf_fops = {
 };
 
 #ifdef GF_CUSTOM_NOTIFIER
+static struct drm_panel *gf_panel;
+
+/* the primary DSI panel, as found by the LG touch driver */
+static struct drm_panel *gf_find_panel(void)
+{
+	struct device_node *disp, *np;
+	struct drm_panel *panel;
+
+	disp = of_find_node_by_name(NULL, "qcom,dsi-display-primary");
+	if (!disp)
+		return ERR_PTR(-ENODEV);
+	np = of_parse_phandle(disp, "qcom,dsi-default-panel", 0);
+	of_node_put(disp);
+	if (!np)
+		return ERR_PTR(-ENODEV);
+	panel = of_drm_find_panel(np);
+	of_node_put(np);
+	return panel;
+}
+
 static int goodix_fb_state_chg_callback(struct notifier_block *nb,
 		unsigned long val, void *data)
 {
 	struct gf_dev *gf_dev;
-	struct lge_panel_notifier *evdata = (struct lge_panel_notifier *) data;
+	struct drm_panel_notifier *evdata = data;
 	int blank;
 #if defined(GF_NETLINK_ENABLE) // fixed build error - label 'temp' defined but not used [-Wunused-label]
 	char temp = 0;
 #endif
-	if (val != LGE_PANEL_EVENT_BLANK)
+	/* 5.4: the msm DRM driver reports blanking on the panel's notifier */
+	if (val != DRM_PANEL_EVENT_BLANK || !evdata || !evdata->data)
 		return 0;
+	switch (*(int *)evdata->data) {
+	case DRM_PANEL_BLANK_UNBLANK:
+		blank = LGE_PANEL_STATE_UNBLANK;
+		break;
+	case DRM_PANEL_BLANK_POWERDOWN:
+	case DRM_PANEL_BLANK_LP:
+		blank = LGE_PANEL_STATE_BLANK;
+		break;
+	default:
+		return 0;
+	}
 
 	gf_dev = container_of(nb, struct gf_dev, notifier);
-	if (evdata && val == LGE_PANEL_EVENT_BLANK && gf_dev) {
-		blank = evdata->state;
+	if (gf_dev) {
 		gf_dbg("[info] %s go to the goodix_fb_state_chg_callback val=[%d], blank=[%d]\n", __func__, (int)val, blank);
 		switch (blank) {
 			case LGE_PANEL_STATE_LP1: // U2_UNBLANK @ AOD
@@ -1161,7 +1191,7 @@ static int gf_initialize_device_data(struct gf_dev* gf_dev, struct platform_devi
 //	wake_lock_init(&fp_wakelock,WAKE_LOCK_SUSPEND,"fp_wakelock");
 	device_init_wakeup(&gf_dev->spi->dev, true);
 #ifdef GF_CUSTOM_NOTIFIER
-	if(lge_panel_notifier_register_client(&gf_dev->notifier)){
+	if(drm_panel_notifier_register(gf_panel, &gf_dev->notifier)){
 #else
 	if(fb_register_client(&gf_dev->notifier)) {
 #endif
@@ -1186,7 +1216,7 @@ static bool gf_check_chargerlogo_bootmode(struct gf_dev* gf_dev) {
 
 		gf_cleanup(gf_dev);
 #ifdef GF_CUSTOM_NOTIFIER
-		lge_panel_notifier_unregister_client(&gf_dev->notifier);
+		drm_panel_notifier_unregister(gf_panel, &gf_dev->notifier);
 #else
 		fb_unregister_client(&gf_dev->notifier);
 #endif
@@ -1407,6 +1437,15 @@ static int gf_probe(struct platform_device *pdev)
 
 	FUNC_ENTRY();
 
+#ifdef GF_CUSTOM_NOTIFIER
+	gf_panel = gf_find_panel();
+	if (IS_ERR(gf_panel)) {
+		pr_info("%s: display panel not ready (%ld), deferring\n",
+			__func__, PTR_ERR(gf_panel));
+		return -EPROBE_DEFER;
+	}
+#endif
+
 #if defined(USE_SPI_BUS)
 	if(gf_initialize_device_data(gf_dev, spi)) {
 #elif defined(USE_PLATFORM_BUS)
@@ -1515,7 +1554,7 @@ error_setup_regulator:
 #if 1
 error_parse_dts:
 #ifdef GF_CUSTOM_NOTIFIER
-	lge_panel_notifier_unregister_client(&gf_dev->notifier);
+	drm_panel_notifier_unregister(gf_panel, &gf_dev->notifier);
 #else
 	fb_unregister_client(&gf_dev->notifier);
 #endif
@@ -1571,7 +1610,7 @@ static int gf_remove(struct platform_device *pdev)
 		gf_dbg("Not free_pages.\n");
 	}
 #ifdef GF_CUSTOM_NOTIFIER
-	lge_panel_notifier_unregister_client(&gf_dev->notifier);
+	drm_panel_notifier_unregister(gf_panel, &gf_dev->notifier);
 #else
 	fb_unregister_client(&gf_dev->notifier);
 #endif

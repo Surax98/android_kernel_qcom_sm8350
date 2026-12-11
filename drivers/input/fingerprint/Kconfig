@@ -1,0 +1,16 @@
+# SPDX-License-Identifier: GPL-2.0-only
+menuconfig INPUT_FINGERPRINT
+	bool "Fingerprint sensors"
+	help
+	  Say Y here to select fingerprint sensor drivers.
+
+if INPUT_FINGERPRINT
+
+config FINGERPRINT_GOODIX_GF3208
+	tristate "Goodix GF3208 fingerprint driver (LG judyln)"
+	depends on SPI && OF_GPIO
+	help
+	  Say Y here to enable the Goodix GF3208 fingerprint sensor driver
+	  used by the LG G7 ThinQ (TEE driven, /dev/goodix_fp).
+
+endif

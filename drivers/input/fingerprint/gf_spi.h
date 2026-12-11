@@ -7,6 +7,8 @@
 #include <linux/notifier.h>
 #ifdef GF_CUSTOM_NOTIFIER
 #include <linux/lge_panel_notify.h>
+#include <linux/of.h>
+#include <drm/drm_panel.h>
 #endif
 
 /**********************************************************/
