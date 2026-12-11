@@ -17,7 +17,8 @@
 #define LGE_HIFI_DAC_CODEC	COMP_DUMMY()
 #endif
 #if IS_ENABLED(CONFIG_SND_SOC_TFA9872)
-#define LGE_SPK_AMP_CODEC	COMP_CODEC("tfa98xx.0-0034", "tfa98xx-aif-0-34")
+/* LG msm-5.4 tfa98xx names its DAI "tfa98xx-aif-<addr>"; the codec is bound by DT node */
+#define LGE_SPK_AMP_CODEC	COMP_CODEC("tfa98xx.0-0034", "tfa98xx-aif-34")
 #else
 #define LGE_SPK_AMP_CODEC	COMP_DUMMY()
 #endif

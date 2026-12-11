@@ -72,9 +72,9 @@
 	pinctrl-3 = <&tert_tdm_active &tert_tdm_dout_active>;
 	pinctrl-4 = <&quat_mi2s_sleep &quat_mi2s_sd0_sleep &quat_mi2s_sd1_sleep>;
 	pinctrl-5 = <&quat_mi2s_active &quat_mi2s_sd0_active &quat_mi2s_sd1_active>;
-	asoc-codec = <&stub_codec>,  <&ext_disp_audio_codec>;
+	asoc-codec = <&stub_codec>,  <&ext_disp_audio_codec>, <&tfa98xx>;
 	asoc-codec-names = "msm-stub-codec.1",
-			"msm-ext-disp-audio-codec-rx";
+			"msm-ext-disp-audio-codec-rx", "tfa98xx.0-0034";
 	lge,3rd-spk-amp = <1>;
 	lge,ras-spk-amp = <0>;
 	lge,fmradio-lna-enable-gpio = <&tlmm 128 0x00>;
@@ -134,7 +134,7 @@
 };
 
 &qupv3_se10_i2c{ /* QUPV3 SE10  */
-		tfa98xx@34 {
+		tfa98xx: tfa98xx@34 {
 			compatible = "nxp,tfa98xx";
 			status = "ok";
 			reg = <0x34>;
