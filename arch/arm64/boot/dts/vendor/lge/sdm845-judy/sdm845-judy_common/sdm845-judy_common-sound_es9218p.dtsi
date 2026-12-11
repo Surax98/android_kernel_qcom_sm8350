@@ -12,7 +12,7 @@
 
 &qupv3_se12_i2c { /*QUPV3 SE12 */
 		status = "ok";
-		es9218-codec@48{
+		es9218_codec: es9218-codec@48{
 			compatible = "dac,es9218-codec";
 			status = "ok";
 			reg = <0x48>;
@@ -24,3 +24,12 @@
 		};
 };
 
+/*
+ * 5.4: bind the ES9218P dai links by DT node; the i2c bus number in the
+ * "es9218-codec.3-0048" device name of the 4.9 dai links is not stable.
+ */
+&snd_934x {
+	asoc-codec = <&stub_codec>, <&ext_disp_audio_codec>, <&es9218_codec>;
+	asoc-codec-names = "msm-stub-codec.1", "msm-ext-disp-audio-codec-rx",
+			"es9218-codec.3-0048";
+};
