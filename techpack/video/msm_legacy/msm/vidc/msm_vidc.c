@@ -554,6 +554,8 @@ int msm_vidc_qbuf(void *instance, struct media_device *mdev,
 	for (i = 0; i < b->length; i++) {
 		b->m.planes[i].m.fd = b->m.planes[i].reserved[0];
 		b->m.planes[i].data_offset = b->m.planes[i].reserved[1];
+		if (i < VB2_MAX_PLANES)
+			q->qbuf_data_offset[i] = b->m.planes[i].data_offset;
 	}
 
 	/* Compression ratio is valid only for Encoder YUV buffers. */
@@ -1586,10 +1588,38 @@ static const struct vb2_ops msm_vidc_vb2q_ops = {
 	.stop_streaming = msm_vidc_stop_streaming,
 };
 
+/*
+ * Upstream vb2 takes plane data_offset from userspace only for OUTPUT queues;
+ * msm-4.9/4.14 vb2 also took it for CAPTURE. Userspace packs all capture
+ * extradata planes in one buffer at per-index offsets, so without it every
+ * extradata plane maps at offset 0 and the HAL never finds e.g. OUTPUT_CROP.
+ */
+static int (*vb2_v4l2_fill_vb2_buffer)(struct vb2_buffer *vb,
+		struct vb2_plane *planes);
+
+static int msm_vidc_fill_vb2_buffer(struct vb2_buffer *vb,
+		struct vb2_plane *planes)
+{
+	struct buf_queue *bufq =
+		container_of(vb->vb2_queue, struct buf_queue, vb2_bufq);
+	unsigned int i;
+	int rc;
+
+	rc = vb2_v4l2_fill_vb2_buffer(vb, planes);
+	if (rc || V4L2_TYPE_IS_OUTPUT(vb->vb2_queue->type))
+		return rc;
+
+	for (i = 0; i < vb->num_planes; i++)
+		planes[i].data_offset = bufq->qbuf_data_offset[i];
+	return 0;
+}
+
 static inline int vb2_bufq_init(struct msm_vidc_inst *inst,
 		enum v4l2_buf_type type, enum session_type sess)
 {
 	struct vb2_queue *q = NULL;
+	struct buf_queue *bufq;
+	int rc;
 
 	if (type == V4L2_BUF_TYPE_VIDEO_CAPTURE_MPLANE) {
 		q = &inst->bufq[CAPTURE_PORT].vb2_bufq;
@@ -1609,7 +1639,16 @@ static inline int vb2_bufq_init(struct msm_vidc_inst *inst,
 	q->drv_priv = inst;
 	q->allow_zero_bytesused = !V4L2_TYPE_IS_OUTPUT(type);
 	q->copy_timestamp = 1;
-	return vb2_queue_init(q);
+	rc = vb2_queue_init(q);
+	if (rc)
+		return rc;
+
+	bufq = container_of(q, struct buf_queue, vb2_bufq);
+	bufq->buf_ops = *q->buf_ops;
+	vb2_v4l2_fill_vb2_buffer = q->buf_ops->fill_vb2_buffer;
+	bufq->buf_ops.fill_vb2_buffer = msm_vidc_fill_vb2_buffer;
+	q->buf_ops = &bufq->buf_ops;
+	return 0;
 }
 
 static int setup_event_queue(void *inst,

@@ -326,6 +326,10 @@ struct buf_queue {
 	struct mutex lock;
 	unsigned int plane_sizes[VB2_MAX_PLANES];
 	int num_planes;
+	/* vb2 buf_ops with fill_vb2_buffer wrapped, see msm_vidc_fill_vb2_buffer() */
+	struct vb2_buf_ops buf_ops;
+	/* userspace data_offset of the buffer being queued (q->lock held) */
+	u32 qbuf_data_offset[VB2_MAX_PLANES];
 };
 
 enum profiling_points {
