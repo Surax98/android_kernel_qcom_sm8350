@@ -189,6 +189,7 @@ static int32_t cam_csiphy_platform_probe(struct platform_device *pdev)
 	rc = cam_cpas_register_client(&cpas_parms);
 	if (rc) {
 		CAM_ERR(CAM_CSIPHY, "CPAS registration failed rc: %d", rc);
+		cam_unregister_subdev(&(new_csiphy_dev->v4l2_dev_str));
 		goto csiphy_no_resource;
 	}
 	CAM_DBG(CAM_CSIPHY, "CPAS registration successful handle=%d",
@@ -247,7 +248,7 @@ static void __exit cam_csiphy_exit_module(void)
 	platform_driver_unregister(&csiphy_driver);
 }
 
-module_init(cam_csiphy_init_module);
+late_initcall_sync(cam_csiphy_init_module);
 module_exit(cam_csiphy_exit_module);
 MODULE_DESCRIPTION("CAM CSIPHY driver");
 MODULE_LICENSE("GPL v2");

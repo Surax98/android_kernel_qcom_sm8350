@@ -409,6 +409,7 @@ static int cam_cci_platform_probe(struct platform_device *pdev)
 	rc = cam_cpas_register_client(&cpas_parms);
 	if (rc) {
 		CAM_ERR(CAM_CCI, "CPAS registration failed");
+		cam_unregister_subdev(&(new_cci_dev->v4l2_dev_str));
 		goto cci_no_resource;
 	}
 	CAM_DBG(CAM_CCI, "CPAS registration successful handle=%d",
@@ -466,7 +467,7 @@ static int cam_cci_assign_fops(void)
 	return 0;
 }
 
-static int __init cam_cci_late_init(void)
+int __init cam_cci_late_init(void)
 {
 	return cam_cci_assign_fops();
 }
@@ -481,8 +482,7 @@ static void __exit cam_cci_exit_module(void)
 	platform_driver_unregister(&cci_driver);
 }
 
-module_init(cam_cci_init_module);
-late_initcall(cam_cci_late_init);
+late_initcall_sync(cam_cci_init_module);
 module_exit(cam_cci_exit_module);
 MODULE_DESCRIPTION("MSM CCI driver");
 MODULE_LICENSE("GPL v2");

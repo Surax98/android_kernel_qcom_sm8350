@@ -377,7 +377,7 @@ static void __exit cam_ir_led_exit_module(void)
 	platform_driver_unregister(&cam_ir_led_platform_driver);
 }
 
-module_init(cam_ir_led_init_module);
+late_initcall_sync(cam_ir_led_init_module);
 module_exit(cam_ir_led_exit_module);
 MODULE_DESCRIPTION("CAM IR_LED");
 MODULE_LICENSE("GPL v2");

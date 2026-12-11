@@ -332,9 +332,10 @@ int cam_cpas_register_client(
 {
 	int rc;
 
+	/* 5.4: cpas may probe (or defer) after its clients, retry them later */
 	if (!CAM_CPAS_INTF_INITIALIZED()) {
-		CAM_ERR(CAM_CPAS, "cpas intf not initialized");
-		return -ENODEV;
+		CAM_DBG(CAM_CPAS, "cpas intf not initialized, deferring");
+		return -EPROBE_DEFER;
 	}
 
 	if (g_cpas_intf->hw_intf->hw_ops.process_cmd) {
@@ -656,7 +657,7 @@ static void __exit cam_cpas_dev_exit_module(void)
 	platform_driver_unregister(&cam_cpas_driver);
 }
 
-module_init(cam_cpas_dev_init_module);
+late_initcall_sync(cam_cpas_dev_init_module);
 module_exit(cam_cpas_dev_exit_module);
 MODULE_DESCRIPTION("MSM CPAS driver");
 MODULE_LICENSE("GPL v2");

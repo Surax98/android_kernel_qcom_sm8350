@@ -464,7 +464,7 @@ static void __exit cam_actuator_driver_exit(void)
 	i2c_del_driver(&cam_actuator_driver_i2c);
 }
 
-module_init(cam_actuator_driver_init);
+late_initcall_sync(cam_actuator_driver_init);
 module_exit(cam_actuator_driver_exit);
 MODULE_DESCRIPTION("cam_actuator_driver");
 MODULE_LICENSE("GPL v2");

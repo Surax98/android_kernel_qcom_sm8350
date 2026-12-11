@@ -12,3 +12,6 @@ obj-$(CONFIG_SPECTRA_CAMERA) += cam_jpeg/
 obj-$(CONFIG_SPECTRA_CAMERA) += cam_fd/
 obj-$(CONFIG_SPECTRA_CAMERA) += cam_lrme/
 obj-$(CONFIG_MACH_LGE) += camera_class/
+
+# must stay last: creates the subdev nodes of everything above
+obj-$(CONFIG_SPECTRA_CAMERA) += cam_req_mgr_late.o

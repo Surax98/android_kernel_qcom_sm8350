@@ -732,7 +732,7 @@ static void __exit cam_res_mgr_exit(void)
 	platform_driver_unregister(&cam_res_mgr_driver);
 }
 
-module_init(cam_res_mgr_init);
+late_initcall_sync(cam_res_mgr_init);
 module_exit(cam_res_mgr_exit);
 MODULE_DESCRIPTION("Camera resource manager driver");
 MODULE_LICENSE("GPL v2");

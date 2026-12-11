@@ -734,6 +734,14 @@ static int cam_smmu_create_add_handle_in_table(char *name,
 	int i;
 	int handle;
 
+	/* 5.4: context banks probe (or defer) on their own, wait for all */
+	if (!iommu_cb_set.cb_num ||
+		iommu_cb_set.cb_init_count < iommu_cb_set.cb_num) {
+		CAM_DBG(CAM_SMMU, "%s: context banks not ready (%u/%u)", name,
+			iommu_cb_set.cb_init_count, iommu_cb_set.cb_num);
+		return -EPROBE_DEFER;
+	}
+
 	/* create handle and add in the iommu hardware table */
 	for (i = 0; i < iommu_cb_set.cb_num; i++) {
 		if (!strcmp(iommu_cb_set.cb_info[i].name, name)) {
@@ -2118,6 +2126,17 @@ int cam_smmu_ops(int handle, enum cam_smmu_ops_param ops)
 			iommu_cb_set.cb_info[idx].handle, handle);
 		mutex_unlock(&iommu_cb_set.cb_info[idx].lock);
 		return -EINVAL;
+	}
+
+	/*
+	 * iommu-dma model (OnePlus 4.19 port): a bank is bound to its default
+	 * DMA domain at probe and stays bound; the LG (4.9) clients still issue
+	 * explicit attach/detach, which are no-ops for such a bank.
+	 */
+	if (iommu_cb_set.cb_info[idx].state == CAM_SMMU_ATTACH &&
+		(ops == CAM_SMMU_ATTACH || ops == CAM_SMMU_DETACH)) {
+		mutex_unlock(&iommu_cb_set.cb_info[idx].lock);
+		return 0;
 	}
 
 	switch (ops) {
@@ -3820,7 +3839,7 @@ static void __exit cam_smmu_exit_module(void)
 	platform_driver_unregister(&cam_smmu_driver);
 }
 
-module_init(cam_smmu_init_module);
+late_initcall_sync(cam_smmu_init_module);
 module_exit(cam_smmu_exit_module);
 MODULE_DESCRIPTION("MSM Camera SMMU driver");
 MODULE_LICENSE("GPL v2");

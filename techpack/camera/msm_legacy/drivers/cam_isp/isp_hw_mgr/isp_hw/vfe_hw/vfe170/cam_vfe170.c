@@ -46,7 +46,7 @@ static void __exit cam_vfe170_exit_module(void)
 	platform_driver_unregister(&cam_vfe170_driver);
 }
 
-module_init(cam_vfe170_init_module);
+late_initcall_sync(cam_vfe170_init_module);
 module_exit(cam_vfe170_exit_module);
 MODULE_DESCRIPTION("CAM VFE170 driver");
 MODULE_LICENSE("GPL v2");
