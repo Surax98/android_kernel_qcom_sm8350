@@ -9620,6 +9620,23 @@ int ipa3_plat_drv_probe(struct platform_device *pdev_p)
 	/* Proceed to real initialization */
 	result = ipa3_pre_init(&ipa3_res, pdev_p);
 	if (result) {
+		/*
+		 * This techpack has no IPA v3.5.1 (SDM845) support, so IPA is
+		 * never set up, but the modem still uses the IPA block. msm-4.9
+		 * kept the IPA core clock voted (IPA_CORE bus path); with no
+		 * vote the modem's graceful shutdown (sysmon) wedges the SoC
+		 * and every reboot hangs. Keep the clock at SVS.
+		 * shortcut: stopgap until IPA v3.5.1 is ported, then drop.
+		 */
+		if (ipa3_res.ipa_hw_type == IPA_HW_v3_5_1) {
+			struct clk *c = clk_get(dev, "core_clk");
+
+			if (IS_ERR(c) || clk_prepare_enable(c) ||
+			    clk_set_rate(c, 150000000))
+				IPAERR("cannot hold IPA core clock\n");
+			else
+				IPAERR("IPA v3.5.1 unsupported, holding core clock\n");
+		}
 		IPAERR("ipa3_init failed\n");
 		return result;
 	}
