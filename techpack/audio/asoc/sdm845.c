@@ -7341,7 +7341,7 @@ static int msm_asoc_machine_probe(struct platform_device *pdev)
 		pr_err("%s lge,fmradio-lna-enable-gpio not provided in device tree",__func__);
 	} else {
 		pr_info("%s loading fmradio_lna_en_gpio:%d\n", __func__, fmradio_lna_en_gpio);
-		ret = gpio_request(fmradio_lna_en_gpio, "fm_lna_gpio_en");
+		ret = devm_gpio_request(&pdev->dev, fmradio_lna_en_gpio, "fm_lna_gpio_en");
 		if (ret) {
 			pr_err("%s unable to request gpio %d (%d)\n",__func__,
 						 fmradio_lna_en_gpio, ret);
@@ -7354,7 +7354,7 @@ static int msm_asoc_machine_probe(struct platform_device *pdev)
 		pr_err("%s lge,fmradio-rf-ctrl-gpio not provided in device tree",__func__);
 	} else {
 		pr_info("%s loading fmradio_rf_ctrl_gpio:%d\n", __func__, fmradio_rf_ctrl_gpio);
-		ret = gpio_request(fmradio_rf_ctrl_gpio, "fmradio_rf_ctrl_gpio");
+		ret = devm_gpio_request(&pdev->dev, fmradio_rf_ctrl_gpio, "fmradio_rf_ctrl_gpio");
 		if (ret) {
 			pr_err("%s unable to request gpio %d (%d)\n",__func__,
 							fmradio_rf_ctrl_gpio, ret);
