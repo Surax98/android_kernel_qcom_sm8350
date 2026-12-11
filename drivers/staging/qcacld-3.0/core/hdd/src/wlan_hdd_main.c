@@ -18103,6 +18103,13 @@ static int __init hdd_module_init(void)
 	if (ret)
 		hdd_err("Failed to create sysfs entry");
 
+	/*
+	 * Android's WIFI_DRIVER_STATE_CTRL_PARAM (e.g. judyln) loads the
+	 * built-in driver by writing "ON" to /dev/wlan, as with msm-4.9.
+	 */
+	if (wlan_hdd_state_ctrl_param_create())
+		hdd_err("Failed to create /dev/wlan");
+
 	return ret;
 }
 #endif
