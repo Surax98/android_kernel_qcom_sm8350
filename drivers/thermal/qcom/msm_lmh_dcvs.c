@@ -24,12 +24,18 @@
 #include <asm/smp_plat.h>
 #include <asm/cacheflush.h>
 
+#include <linux/qcom_scm.h>
+
 #include "../thermal_core.h"
 
 #define LIMITS_DCVSH			0x10
 #define LIMITS_NODE_DCVS		0x44435653
 
 #define LIMITS_SUB_FN_THERMAL		0x54484D4C
+#define LIMITS_SUB_FN_CRNT		0x43524E54
+#define LIMITS_SUB_FN_REL		0x52454C00
+#define LIMITS_SUB_FN_BCL		0x42434C00
+#define LIMITS_ALGO_MODE_ENABLE		0x454E424C
 #define LIMITS_HI_THRESHOLD		0x48494748
 #define LIMITS_LOW_THRESHOLD		0x4C4F5700
 #define LIMITS_ARM_THRESHOLD		0x41524D00
@@ -278,6 +284,44 @@ lmh_freq_limit_show(struct device *dev, struct device_attribute *devattr,
 	return scnprintf(buf, PAGE_SIZE, "%lu\n", hw->hw_freq_limit);
 }
 
+/*
+ * SDM845 TZ leaves the LMh algorithms (thermal, current, reliability, BCL)
+ * off until HLOS enables them and selects profile 1, as msm-4.9
+ * msm_lmh_dcvs.c and mainline drivers/thermal/qcom/lmh.c do.
+ */
+static int limits_dcvs_algo_enable(u32 node_id, u32 fn)
+{
+	u32 *payload = kzalloc(5 * sizeof(u32), GFP_KERNEL);
+	int ret;
+
+	if (!payload)
+		return -ENOMEM;
+	payload[0] = fn;	/* algorithm */
+	payload[1] = 0;		/* unused sub-algorithm */
+	payload[2] = LIMITS_ALGO_MODE_ENABLE;
+	payload[3] = 1;		/* number of values */
+	payload[4] = 1;
+	__flush_dcache_area(payload, 5 * sizeof(u32));
+	ret = qcom_scm_lmh_limit_dcvsh(virt_to_phys(payload), 5 * sizeof(u32),
+				       LIMITS_NODE_DCVS, node_id, 0);
+	kfree(payload);
+	return ret;
+}
+
+static int limits_dcvs_enable_lmh(u32 node_id)
+{
+	static const u32 fns[] = { LIMITS_SUB_FN_THERMAL, LIMITS_SUB_FN_CRNT,
+				   LIMITS_SUB_FN_REL, LIMITS_SUB_FN_BCL };
+	int i, ret;
+
+	for (i = 0; i < ARRAY_SIZE(fns); i++) {
+		ret = limits_dcvs_algo_enable(node_id, fns[i]);
+		if (ret)
+			return ret;
+	}
+	return qcom_scm_lmh_profile_change(1);
+}
+
 static int limits_dcvs_probe(struct platform_device *pdev)
 {
 	int ret;
@@ -345,6 +389,17 @@ static int limits_dcvs_probe(struct platform_device *pdev)
 		break;
 	default:
 		return -EINVAL;
+	}
+
+	if (of_machine_is_compatible("qcom,sdm845")) {
+		if (!qcom_scm_is_available())
+			return -EPROBE_DEFER;
+		ret = limits_dcvs_enable_lmh(hw->affinity);
+		if (ret) {
+			pr_err("LMh algorithm enable failed for cluster %d: %d\n",
+			       affinity, ret);
+			return ret;
+		}
 	}
 
 	addr = of_get_address(dn, 0, NULL, NULL);

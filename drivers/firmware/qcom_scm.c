@@ -946,6 +946,12 @@ int qcom_scm_lmh_limit_dcvsh(phys_addr_t payload, uint32_t payload_size,
 }
 EXPORT_SYMBOL(qcom_scm_lmh_limit_dcvsh);
 
+int qcom_scm_lmh_profile_change(u32 profile_id)
+{
+	return __qcom_scm_lmh_profile_change(__scm->dev, profile_id);
+}
+EXPORT_SYMBOL(qcom_scm_lmh_profile_change);
+
 int qcom_scm_lmh_debug_read(phys_addr_t payload, uint32_t size)
 {
 	return __qcom_scm_lmh_debug_read(__scm->dev, payload, size);
