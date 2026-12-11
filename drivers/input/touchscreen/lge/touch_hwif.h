@@ -27,7 +27,7 @@
 #include <linux/interrupt.h>
 #include <linux/irq.h>
 
-#include <soc/qcom/lge/board_lge.h>
+#include "touch_lge_board.h"
 
 extern int touch_gpio_init(int pin, const char *name);
 extern void touch_gpio_direction_input(int pin);
@@ -102,5 +102,6 @@ extern int touch_bus_xfer(struct device *dev, struct touch_xfer_msg *xfer);
 extern int touch_bus_device_init(struct touch_hwif *hwif, void *driver);
 extern void touch_bus_device_exit(struct touch_hwif *hwif);
 extern enum touch_device_type touch_get_device_type(void);
+extern struct device_node *touch_get_panel_node(void);
 
 #endif /* LGE_TOUCH_HWIF_H */

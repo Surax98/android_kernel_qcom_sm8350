@@ -25,7 +25,7 @@
 #if defined(CONFIG_HAS_EARLYSUSPEND)
 #include <linux/earlysuspend.h>
 #elif defined(CONFIG_DRM) && defined(CONFIG_FB)
-#include <linux/msm_drm_notify.h>
+#include <drm/drm_panel.h>
 #elif defined(CONFIG_FB)
 #include <linux/fb.h>
 #endif
@@ -565,8 +565,9 @@ struct touch_core_data {
 	struct atomic_notify_event notify_event_arr[ATOMIC_NOTIFY_EVENT_SIZE];
 #if defined(CONFIG_HAS_EARLYSUSPEND)
 	struct early_suspend early_suspend;
-#elif defined(CONFIG_DRM) & defined(CONFIG_FB)
-        struct notifier_block drm_notif;
+#elif defined(CONFIG_DRM) && defined(CONFIG_FB)
+	struct notifier_block drm_notif;
+	struct drm_panel *panel;
 #elif defined(CONFIG_FB)
 	struct notifier_block fb_notif;
 #endif
@@ -689,4 +690,8 @@ enum touch_device_type {
 };
 
 extern enum touch_device_type touch_get_device_type(void);
+#if defined(CONFIG_DRM) && defined(CONFIG_FB)
+void touch_drm_panel_blank_notify(struct touch_core_data *ts, int blank);
+#endif
+
 #endif /* LGE_TOUCH_CORE_H */

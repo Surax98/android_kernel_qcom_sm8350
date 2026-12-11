@@ -555,23 +555,66 @@ static int touch_init_pm(struct touch_core_data *ts)
 }
 
 #elif defined(CONFIG_DRM) && defined(CONFIG_FB)
+static int display_notify(struct touch_core_data *ts,
+			  unsigned long event, void *data);
+
+/*
+ * msm-4.9 sent LG's panel BLANK state from the panel power code, ahead of
+ * MSM_DRM_EVENT_BLANK; 5.4 only has the drm_panel event, so derive it here.
+ */
+void touch_drm_panel_blank_notify(struct touch_core_data *ts, int blank)
+{
+	struct lge_panel_notifier panel_data = { .display_id = 0 };
+
+	switch (blank) {
+	case DRM_PANEL_BLANK_UNBLANK:
+		panel_data.state = LGE_PANEL_STATE_UNBLANK;
+		break;
+	case DRM_PANEL_BLANK_POWERDOWN:
+		panel_data.state = LGE_PANEL_STATE_BLANK;
+		break;
+	case DRM_PANEL_BLANK_LP:
+		/* shortcut: 5.4 doesn't tell LP1 from LP2; revisit with AOD */
+		panel_data.state = LGE_PANEL_STATE_LP1;
+		break;
+	default:
+		return;
+	}
+	display_notify(ts, LGE_PANEL_EVENT_BLANK, &panel_data);
+}
+
 static int touch_drm_notifier_callback(struct notifier_block *self,
 		unsigned long event, void *data)
 {
 	struct touch_core_data *ts =
 		container_of(self, struct touch_core_data, drm_notif);
-	struct msm_drm_notifier *ev = (struct msm_drm_notifier *)data;
+	struct drm_panel_notifier *ev = data;
+	int *blank;
 
-	if (ev && ev->data && event == MSM_DRM_EVENT_BLANK) {
-		int *blank = (int *)ev->data;
+	if (!ev || !ev->data || event != DRM_PANEL_EVENT_BLANK)
+		return 0;
 
-		if (*blank == MSM_DRM_BLANK_UNBLANK)
-			touch_resume(ts->dev);
-		else if(*blank == MSM_DRM_BLANK_POWERDOWN)
-			touch_suspend(ts->dev);
-	}
+	blank = ev->data;
+	touch_drm_panel_blank_notify(ts, *blank);
+
+	if (*blank == DRM_PANEL_BLANK_UNBLANK)
+		touch_resume(ts->dev);
+	else if (*blank == DRM_PANEL_BLANK_POWERDOWN)
+		touch_suspend(ts->dev);
 
 	return 0;
+}
+
+static struct drm_panel *touch_find_panel(void)
+{
+	struct device_node *np = touch_get_panel_node();
+	struct drm_panel *panel;
+
+	if (!np)
+		return ERR_PTR(-ENODEV);
+	panel = of_drm_find_panel(np);
+	of_node_put(np);
+	return panel;
 }
 
 static int touch_init_pm(struct touch_core_data *ts)
@@ -579,7 +622,7 @@ static int touch_init_pm(struct touch_core_data *ts)
 	TOUCH_TRACE();
 
 	ts->drm_notif.notifier_call = touch_drm_notifier_callback;
-	return msm_drm_register_client(&ts->drm_notif);
+	return drm_panel_notifier_register(ts->panel, &ts->drm_notif);
 }
 
 #elif defined(CONFIG_FB)
@@ -906,6 +949,7 @@ static int touch_atomic_notifier_callback(struct notifier_block *this,
 	return 0;
 }
 
+#if IS_ENABLED(CONFIG_LGE_DISPLAY_COMMON)
 static int display_notifier_callback(struct notifier_block *this,
 				   unsigned long event, void *data)
 {
@@ -913,6 +957,7 @@ static int display_notifier_callback(struct notifier_block *this,
 		container_of(this, struct touch_core_data, display_notif);
 	return display_notify(ts, event, data);
 }
+#endif
 
 static int touch_init_notify(struct touch_core_data *ts)
 {
@@ -932,12 +977,14 @@ static int touch_init_notify(struct touch_core_data *ts)
 		TOUCH_E("failed to regiseter touch atomic_notify callback\n");
 	}
 
+#if IS_ENABLED(CONFIG_LGE_DISPLAY_COMMON)
 	ts->display_notif.notifier_call = display_notifier_callback;
 	ret = lge_panel_notifier_register_client(&ts->display_notif);
 
 	if (ret < 0) {
 		TOUCH_E("failed to regiseter lge_panel_notify callback\n");
 	}
+#endif
 
 	return ret;
 }
@@ -1137,6 +1184,16 @@ static int touch_core_probe_charger(struct platform_device *pdev)
 
 static int touch_core_probe(struct platform_device *pdev)
 {
+#if defined(CONFIG_DRM) && defined(CONFIG_FB)
+	struct touch_core_data *ts = pdev->dev.platform_data;
+
+	ts->panel = touch_find_panel();
+	if (IS_ERR(ts->panel)) {
+		TOUCH_I("display panel not ready (%ld), deferring\n",
+			PTR_ERR(ts->panel));
+		return -EPROBE_DEFER;
+	}
+#endif
 	if (touch_boot_mode() == TOUCH_CHARGER_MODE) {
 		TOUCH_I("CHARGER MODE\n");
 		return touch_core_probe_charger(pdev);
@@ -1158,7 +1215,7 @@ static int touch_core_remove(struct platform_device *pdev)
 #if defined(CONFIG_HAS_EARLYSUSPEND)
 	unregister_early_suspend(&ts->early_suspend);
 #elif defined(CONFIG_DRM) && defined(CONFIG_FB)
-        msm_drm_unregister_client(&ts->drm_notif);
+	drm_panel_notifier_unregister(ts->panel, &ts->drm_notif);
 #elif defined(CONFIG_FB)
 	fb_unregister_client(&ts->fb_notif);
 #endif

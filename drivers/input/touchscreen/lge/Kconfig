@@ -1,0 +1,24 @@
+# SPDX-License-Identifier: GPL-2.0-only
+#
+# LGE touch core (from LG's msm-4.9 judyln kernel; QCT + SW49410 only)
+#
+
+config LGE_TOUCH_CORE
+	bool "LGE Touch Core - Generic"
+	select LGE_TOUCH_CORE_BASE
+
+config LGE_TOUCH_CORE_QCT
+	bool "LGE Touch Core - QCT"
+	select LGE_TOUCH_CORE_BASE
+
+config LGE_TOUCH_CORE_BASE
+	bool "LGE Touch Core Base"
+	depends on SPI_MASTER && I2C
+
+config LGE_TOUCH_FW_PATH
+	string "LGE Touch Core Firmware Path"
+	depends on LGE_TOUCH_CORE_BASE
+
+config LGE_TOUCH_LGSIC_SW49410
+	bool "LGE Touch Core ODM Device Driver - SW49410"
+	depends on LGE_TOUCH_CORE_BASE

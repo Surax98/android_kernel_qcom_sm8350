@@ -20,7 +20,7 @@
 #include <linux/gpio.h>
 /*#include <linux/regulator/machine.h>*/
 #include <linux/regulator/consumer.h>
-#include <soc/qcom/lge/board_lge.h>
+#include "touch_lge_board.h"
 #include <linux/irq.h>
 
 /*
@@ -343,9 +343,34 @@ int touch_boot_mode_check(struct device *dev)
 	return ret;
 }
 
-#if defined(CONFIG_LGE_TOUCH_LGSIC_SW49408) || defined(CONFIG_LGE_TOUCH_LGSIC_SW49409) || defined(CONFIG_LGE_TOUCH_LGSIC_SW49410)
+/* The primary display's default DSI panel node; of_node_put() it when done */
+struct device_node *touch_get_panel_node(void)
+{
+	struct device_node *disp, *np;
 
-extern bool is_ddic_name(char *ddic_name);
+	disp = of_find_node_by_name(NULL, "qcom,dsi-display-primary");
+	if (!disp)
+		return NULL;
+	np = of_parse_phandle(disp, "qcom,dsi-default-panel", 0);
+	of_node_put(disp);
+	return np;
+}
+
+#if defined(CONFIG_LGE_TOUCH_LGSIC_SW49408) || defined(CONFIG_LGE_TOUCH_LGSIC_SW49409) || defined(CONFIG_LGE_TOUCH_LGSIC_SW49410)
+/* msm-4.9's LG display code provided this from the same panel property */
+static bool is_ddic_name(char *ddic_name)
+{
+	struct device_node *np = touch_get_panel_node();
+	const char *name;
+	bool ret;
+
+	if (!np)
+		return false;
+	ret = !of_property_read_string(np, "lge,ddic-name", &name) &&
+		!strcmp(name, ddic_name);
+	of_node_put(np);
+	return ret;
+}
 #endif
 
 enum touch_device_type touch_get_device_type(void)

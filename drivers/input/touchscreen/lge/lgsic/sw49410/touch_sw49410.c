@@ -20,7 +20,7 @@
 #include <linux/interrupt.h>
 #include <linux/irq.h>
 #include <linux/firmware.h>
-#include <soc/qcom/lge/board_lge.h>
+#include "touch_lge_board.h"
 
 #include <touch_core.h>
 #include <touch_hwif.h>
@@ -273,17 +273,21 @@ int sw49410_reg_write(struct device *dev, u16 addr, void *data, int size)
 static int sw49410_drm_notifier_callback(struct notifier_block *self,
 		unsigned long event, void *data)
 {
-	struct msm_drm_notifier *ev = (struct msm_drm_notifier *)data;
+	struct touch_core_data *ts =
+		container_of(self, struct touch_core_data, drm_notif);
+	struct drm_panel_notifier *ev = data;
 
 	TOUCH_TRACE();
 
-	if (ev && ev->data && event == MSM_DRM_EVENT_BLANK) {
+	if (ev && ev->data && event == DRM_PANEL_EVENT_BLANK) {
 		int *blank = (int *)ev->data;
 
-		if (*blank == MSM_DRM_BLANK_UNBLANK)
+		if (*blank == DRM_PANEL_BLANK_UNBLANK)
 			TOUCH_I("DRM_UNBLANK\n");
-		else if (*blank == MSM_DRM_BLANK_POWERDOWN)
+		else if (*blank == DRM_PANEL_BLANK_POWERDOWN)
 			TOUCH_I("DRM_POWERDOWN\n");
+		/* LG's panel notifier did this on msm-4.9 */
+		touch_drm_panel_blank_notify(ts, *blank);
 	}
 
 	return 0;
@@ -2259,9 +2263,9 @@ static int sw49410_init(struct device *dev)
 	if (atomic_read(&ts->state.core) == CORE_PROBE) {
 #if defined(CONFIG_DRM) && defined(CONFIG_FB)
 		TOUCH_I("%s: drm_notif change\n", __func__);
-		msm_drm_unregister_client(&ts->drm_notif);
+		drm_panel_notifier_unregister(ts->panel, &ts->drm_notif);
 		ts->drm_notif.notifier_call = sw49410_drm_notifier_callback;
-		msm_drm_register_client(&ts->drm_notif);
+		drm_panel_notifier_register(ts->panel, &ts->drm_notif);
 #elif defined(CONFIG_FB)
 		TOUCH_I("fb_notif change\n");
 		fb_unregister_client(&ts->fb_notif);
