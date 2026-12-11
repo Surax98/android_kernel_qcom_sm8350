@@ -598,6 +598,10 @@ static int qseecom_scm_call2(uint32_t svc_id, uint32_t tz_cmd_id,
 			}
 			__qseecom_reentrancy_check_if_no_app_blocked(smc_id);
 			ret = __qseecom_scm_call2_locked(smc_id, &desc);
+			if (ret || desc.ret[0])
+				pr_err("app start: scm ret %d, tz result %llx/%llx/%llx, pa %llx\n",
+					ret, (u64)desc.ret[0], (u64)desc.ret[1],
+					(u64)desc.ret[2], (u64)desc.args[2]);
 			break;
 		}
 		case QSEOS_APP_SHUTDOWN_COMMAND: {
