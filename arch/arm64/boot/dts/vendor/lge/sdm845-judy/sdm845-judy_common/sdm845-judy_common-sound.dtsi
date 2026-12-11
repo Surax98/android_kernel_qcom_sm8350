@@ -16,71 +16,69 @@
 	status = "ok";
 };
 */
-&audio_apr {
-	snd_934x: sound-tavil {
-		/* asoc-cpu lists come from the 5.4 SDM845 base (split MI2S rx/tx, proxy ports) */
-		compatible = "qcom,sdm845-asoc-snd-tavil";
-		qcom,model = "sdm845-tavil-snd-card";
-		qcom,ext-disp-audio-rx;
-		qcom,wcn-btfm;
-		qcom,mi2s-audio-intf;
-		qcom,auxpcm-audio-intf;
-		qcom,msm-mi2s-master = <1>, <1>, <1>, <1>;
+&snd_934x {	/* 5.4: merge into the base sound-tavil node (4.9 created it under audio_apr) */
+	/* asoc-cpu lists come from the 5.4 SDM845 base (split MI2S rx/tx, proxy ports) */
+	compatible = "qcom,sdm845-asoc-snd-tavil";
+	qcom,model = "sdm845-tavil-snd-card";
+	qcom,ext-disp-audio-rx;
+	qcom,wcn-btfm;
+	qcom,mi2s-audio-intf;
+	qcom,auxpcm-audio-intf;
+	qcom,msm-mi2s-master = <1>, <1>, <1>, <1>;
 
-		reg = <0x1711a000 0x4>,
-		      <0x1711b000 0x4>,
-		      <0x1711c000 0x4>,
-		      <0x1711d000 0x4>;
-		reg-names = "lpaif_pri_mode_muxsel",
-			    "lpaif_sec_mode_muxsel",
-			    "lpaif_tert_mode_muxsel",
-			    "lpaif_quat_mode_muxsel";
+	reg = <0x1711a000 0x4>,
+	      <0x1711b000 0x4>,
+	      <0x1711c000 0x4>,
+	      <0x1711d000 0x4>;
+	reg-names = "lpaif_pri_mode_muxsel",
+		    "lpaif_sec_mode_muxsel",
+		    "lpaif_tert_mode_muxsel",
+		    "lpaif_quat_mode_muxsel";
 
-		qcom,audio-routing =
-			"RX_BIAS", "MCLK",
-			"MADINPUT", "MCLK",
-			"AMIC1", "MIC BIAS1",
-			"MIC BIAS1", "Handset Mic",
-			"AMIC2", "MIC BIAS2",
-			"MIC BIAS2", "Headset Mic",
-			"AMIC3", "MIC BIAS3",
-			"MIC BIAS3", "Handset 2nd Mic",
-			"AMIC4", "MIC BIAS4",
-			"MIC BIAS4", "Handset 3rd Mic",
-			"DMIC0", "MIC BIAS1",
-			"MIC BIAS1", "Digital Mic0";
+	qcom,audio-routing =
+		"RX_BIAS", "MCLK",
+		"MADINPUT", "MCLK",
+		"AMIC1", "MIC BIAS1",
+		"MIC BIAS1", "Handset Mic",
+		"AMIC2", "MIC BIAS2",
+		"MIC BIAS2", "Headset Mic",
+		"AMIC3", "MIC BIAS3",
+		"MIC BIAS3", "Handset 2nd Mic",
+		"AMIC4", "MIC BIAS4",
+		"MIC BIAS4", "Handset 3rd Mic",
+		"DMIC0", "MIC BIAS1",
+		"MIC BIAS1", "Digital Mic0";
 
-		qcom,msm-mbhc-hphl-swh = <1>;
-		qcom,msm-mbhc-gnd-swh = <0>;
-		qcom,msm-mbhc-moist-cfg = <0>, <0>, <1>;
-		/delete-property/ qcom,us-euro-gpios;
-		qcom,tavil-mclk-clk-freq = <9600000>;
-		asoc-platform = <&pcm0>, <&pcm1>, <&pcm2>, <&pcm3>,<&voip>, <&voice>,
-				<&loopback>, <&compress>, <&hostless>,
-				<&afe>, <&lsm>, <&routing>, <&compr>,
-				<&pcm_noirq>;
-		asoc-platform-names = "msm-pcm-dsp.0", "msm-pcm-dsp.1",
-				"msm-pcm-dsp.2","msm-pcm-dsp.3","msm-voip-dsp",
-				"msm-pcm-voice", "msm-pcm-loopback",
-				"msm-compress-dsp", "msm-pcm-hostless",
-				"msm-pcm-afe", "msm-lsm-client",
-				"msm-pcm-routing", "msm-compr-dsp",
-				"msm-pcm-dsp-noirq";
-		pinctrl-names = "tert-mi2s-sleep", "tert-mi2s-active","tert-tdm-sleep", "tert-tdm-active", "quat-mi2s-sleep", "quat-mi2s-active";
-		pinctrl-0 = <&tert_mi2s_sleep &tert_mi2s_sd1_sleep>;
-		pinctrl-1 = <&tert_mi2s_active &tert_mi2s_sd1_active>;
-		pinctrl-2 = <&tert_tdm_sleep &tert_tdm_dout_sleep>;
-		pinctrl-3 = <&tert_tdm_active &tert_tdm_dout_active>;
-		pinctrl-4 = <&quat_mi2s_sleep &quat_mi2s_sd0_sleep &quat_mi2s_sd1_sleep>;
-		pinctrl-5 = <&quat_mi2s_active &quat_mi2s_sd0_active &quat_mi2s_sd1_active>;
-		asoc-codec = <&stub_codec>,  <&ext_disp_audio_codec>;
-		asoc-codec-names = "msm-stub-codec.1",
-				"msm-ext-disp-audio-codec-rx";
-		lge,3rd-spk-amp = <1>;
-		lge,ras-spk-amp = <0>;
-		lge,fmradio-lna-enable-gpio = <&tlmm 128 0x00>;
-		lna-supply = <&pm8998_l16>;
-	};
+	qcom,msm-mbhc-hphl-swh = <1>;
+	qcom,msm-mbhc-gnd-swh = <0>;
+	qcom,msm-mbhc-moist-cfg = <0>, <0>, <1>;
+	/delete-property/ qcom,us-euro-gpios;
+	qcom,tavil-mclk-clk-freq = <9600000>;
+	asoc-platform = <&pcm0>, <&pcm1>, <&pcm2>, <&pcm3>,<&voip>, <&voice>,
+			<&loopback>, <&compress>, <&hostless>,
+			<&afe>, <&lsm>, <&routing>, <&compr>,
+			<&pcm_noirq>;
+	asoc-platform-names = "msm-pcm-dsp.0", "msm-pcm-dsp.1",
+			"msm-pcm-dsp.2","msm-pcm-dsp.3","msm-voip-dsp",
+			"msm-pcm-voice", "msm-pcm-loopback",
+			"msm-compress-dsp", "msm-pcm-hostless",
+			"msm-pcm-afe", "msm-lsm-client",
+			"msm-pcm-routing", "msm-compr-dsp",
+			"msm-pcm-dsp-noirq";
+	pinctrl-names = "tert-mi2s-sleep", "tert-mi2s-active","tert-tdm-sleep", "tert-tdm-active", "quat-mi2s-sleep", "quat-mi2s-active";
+	pinctrl-0 = <&tert_mi2s_sleep &tert_mi2s_sd1_sleep>;
+	pinctrl-1 = <&tert_mi2s_active &tert_mi2s_sd1_active>;
+	pinctrl-2 = <&tert_tdm_sleep &tert_tdm_dout_sleep>;
+	pinctrl-3 = <&tert_tdm_active &tert_tdm_dout_active>;
+	pinctrl-4 = <&quat_mi2s_sleep &quat_mi2s_sd0_sleep &quat_mi2s_sd1_sleep>;
+	pinctrl-5 = <&quat_mi2s_active &quat_mi2s_sd0_active &quat_mi2s_sd1_active>;
+	asoc-codec = <&stub_codec>,  <&ext_disp_audio_codec>;
+	asoc-codec-names = "msm-stub-codec.1",
+			"msm-ext-disp-audio-codec-rx";
+	lge,3rd-spk-amp = <1>;
+	lge,ras-spk-amp = <0>;
+	lge,fmradio-lna-enable-gpio = <&tlmm 128 0x00>;
+	lna-supply = <&pm8998_l16>;
 };
 
 &soc {
