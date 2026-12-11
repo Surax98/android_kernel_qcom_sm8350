@@ -1846,6 +1846,16 @@ static int lpm_probe(struct platform_device *pdev)
 
 	return 0;
 failed:
+	/*
+	 * cluster_cpuidle_register() may already have published the devm
+	 * allocated lpm_cpu structs, which are freed once probe fails, while
+	 * the governor registered at init keeps dereferencing them from idle.
+	 * Unpublish them and wait for CPUs still in lpm_cpuidle_select()
+	 * (runs with IRQs off).
+	 */
+	for_each_possible_cpu(cpu)
+		per_cpu(cpu_lpm, cpu) = NULL;
+	synchronize_rcu();
 	free_cluster_node(lpm_root_node);
 	lpm_root_node = NULL;
 	dma_free_coherent(&pdev->dev, size, lpm_debug, lpm_debug_phys);
