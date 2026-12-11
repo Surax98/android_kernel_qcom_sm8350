@@ -5,9 +5,8 @@
 #include <linux/types.h>
 #include <linux/v4l2-controls.h>
 
-#if defined(CONFIG_ARCH_SDM845)
+/* msm_legacy is built only for SDM845 (techpack/video/Makefile); uapi must not test CONFIG_ */
 #define VENUS_USES_LEGACY_MISR_INFO
-#endif
 
 #define MSM_VIDC_HAL_INTERLACE_COLOR_FORMAT_NV12	0x2
 #define MSM_VIDC_HAL_INTERLACE_COLOR_FORMAT_NV12_UBWC	0x8002

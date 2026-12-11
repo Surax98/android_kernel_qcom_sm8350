@@ -1363,6 +1363,8 @@ hdr-inst := -f $(srctree)/scripts/Makefile.headersinst obj
 techpack-dirs := $(shell find $(srctree)/techpack -maxdepth 1 -mindepth 1 -type d -not -name ".*")
 techpack-dirs := $(subst $(srctree)/,,$(techpack-dirs))
 
+# A techpack with a msm_legacy/ driver (SDM845 video) exports that uapi instead: it is the driver this
+# tree builds, and headers_install runs without a .config, so CONFIG_ARCH_SDM845 cannot select it.
 PHONY += headers
 headers: $(version_h) scripts_unifdef uapi-asm-generic archheaders archscripts
 	$(if $(wildcard $(srctree)/arch/$(SRCARCH)/include/uapi/asm/Kbuild),, \
@@ -1370,7 +1372,9 @@ headers: $(version_h) scripts_unifdef uapi-asm-generic archheaders archscripts
 	$(Q)$(MAKE) $(hdr-inst)=include/uapi
 	$(Q)$(MAKE) $(hdr-inst)=arch/$(SRCARCH)/include/uapi
 	$(Q)for d in $(techpack-dirs); do \
-		$(MAKE) $(hdr-inst)=$$d/include/uapi; \
+		u=$$d/include/uapi; \
+		[ -d $(srctree)/$$d/msm_legacy/include/uapi ] && u=$$d/msm_legacy/include/uapi; \
+		$(MAKE) $(hdr-inst)=$$u; \
 	done
 
 # Deprecated. It is no-op now.
