@@ -833,6 +833,12 @@ ifeq ($(CONFIG_IPA3), y)
 CONFIG_IPA_OFFLOAD := y
 endif
 
+# The 5.4 dataipa does not support SDM845's IPA v3.5.1 yet, so WLAN IPA
+# offload has nothing to attach to (and clashes with ipa_fmwk built-in).
+ifeq ($(CONFIG_ARCH_SDM845), y)
+CONFIG_IPA_OFFLOAD := n
+endif
+
 #Flag to enable SMMU S1 support
 ifeq ($(CONFIG_ARCH_SDM845), y)
 ifeq ($(CONFIG_IPA_OFFLOAD), y)
