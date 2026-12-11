@@ -633,7 +633,7 @@ int dsi_conn_set_info_blob(struct drm_connector *connector,
 	struct dsi_display *dsi_display = display;
 	struct dsi_panel *panel;
 	enum dsi_pixel_format fmt;
-	u32 bpp;
+	u32 bpp, transfer_time_us;
 
 	if (!info || !dsi_display)
 		return -EINVAL;
@@ -681,8 +681,18 @@ int dsi_conn_set_info_blob(struct drm_connector *connector,
 		break;
 	case DSI_OP_CMD_MODE:
 		sde_kms_info_add_keystr(info, "panel mode", "command");
+		transfer_time_us = mode_info->mdp_transfer_time_us;
+		/*
+		 * Before the first commit there is no mode_info; publish the
+		 * panel's DT value as msm-4.9 did. The SDM845 HAL reads this
+		 * blob once at init and sizes the MDP core clock from it.
+		 */
+		if (!transfer_time_us)
+			of_property_read_u32(panel->panel_of_node,
+					"qcom,mdss-mdp-transfer-time-us",
+					&transfer_time_us);
 		sde_kms_info_add_keyint(info, "mdp_transfer_time_us",
-				mode_info->mdp_transfer_time_us);
+				transfer_time_us);
 		sde_kms_info_add_keystr(info, "qsync support",
 				panel->qsync_caps.qsync_min_fps ?
 				"true" : "false");
