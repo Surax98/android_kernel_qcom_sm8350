@@ -2512,8 +2512,9 @@ struct v4l2_create_buffers {
 
 #define BASE_VIDIOC_PRIVATE	192		/* 192-255 are private */
 
+/* Qualcomm V4L2 additions of the vidc driver this tree builds (msm_legacy on SDM845) */
 #ifndef __KERNEL__
-#include <linux/videodev2_msm49.h>
+#include <vidc/media/msm_vidc_utils.h>
 #endif
 
 #endif /* _UAPI__LINUX_VIDEODEV2_H */
