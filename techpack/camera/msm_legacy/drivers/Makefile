@@ -12,6 +12,8 @@ obj-$(CONFIG_SPECTRA_CAMERA) += cam_jpeg/
 obj-$(CONFIG_SPECTRA_CAMERA) += cam_fd/
 obj-$(CONFIG_SPECTRA_CAMERA) += cam_lrme/
 obj-$(CONFIG_MACH_LGE) += camera_class/
+# LG laser AF (VL53L0) over CCI, CONFIG_STMVL53L0 on the LG 4.9 kernel
+obj-$(CONFIG_MACH_LGE) += vl53L0/
 
 # must stay last: creates the subdev nodes of everything above
 obj-$(CONFIG_SPECTRA_CAMERA) += cam_req_mgr_late.o

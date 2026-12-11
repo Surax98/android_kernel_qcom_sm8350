@@ -640,7 +640,7 @@ static void stmvl53l0_setupAPIFunctions(void)
 
 static void stmvl53l0_ps_read_measurement(struct stmvl53l0_data *data)
 {
-	struct timeval tv;
+	struct timespec64 tv;
 	VL53L0_DEV vl53l0_dev = data;
 	VL53L0_Error Status = VL53L0_ERROR_NONE;
 	FixPoint1616_t LimitCheckCurrent;
@@ -656,7 +656,7 @@ static void stmvl53l0_ps_read_measurement(struct stmvl53l0_data *data)
 	uint8_t pulsePeriod_final = 0;
 	*/ //for debugging(LG setting)
 
-	do_gettimeofday(&tv);
+	ktime_get_real_ts64(&tv);
 
 	if(data->rangeData.RangeStatus != 0 || data->rangeData.RangeMilliMeter == 0)
 	{
@@ -671,7 +671,8 @@ static void stmvl53l0_ps_read_measurement(struct stmvl53l0_data *data)
 	input_report_abs(data->input_dev_ps, ABS_DISTANCE,
 		(int)(data->ps_data + 5) / 10);
 	input_report_abs(data->input_dev_ps, ABS_HAT0X, tv.tv_sec);
-	input_report_abs(data->input_dev_ps, ABS_HAT0Y, tv.tv_usec);
+	input_report_abs(data->input_dev_ps, ABS_HAT0Y,
+		tv.tv_nsec / NSEC_PER_USEC);
 	input_report_abs(data->input_dev_ps, ABS_HAT1X,
 		GetRangeMilliMeter);
 	input_report_abs(data->input_dev_ps, ABS_HAT1Y,
@@ -3125,10 +3126,10 @@ static int stmvl53l0_stop(struct stmvl53l0_data *data)
 
 	return rc;
 }
-static void stmvl53l0_timer_fn(unsigned long data)
+static void stmvl53l0_timer_fn(struct timer_list *t)
 {
 
-	VL53L0_DEV vl53l0_dev = (VL53L0_DEV)data;
+	VL53L0_DEV vl53l0_dev = from_timer(vl53l0_dev, t, timer);
 
 	vl53l0_dev->flushCount++;
 
@@ -3279,9 +3280,7 @@ int stmvl53l0_setup(struct stmvl53l0_data *data)
 		goto exit_unregister_dev_ps_1;
 	}
 
-	setup_timer(&data->timer,
-				 stmvl53l0_timer_fn,
-				(unsigned long)data);
+	timer_setup(&data->timer, stmvl53l0_timer_fn, 0);
 
 	/* to register as a misc device */
 	data->miscdev.minor = MISC_DYNAMIC_MINOR;
@@ -3379,6 +3378,6 @@ MODULE_DESCRIPTION("ST FlightSense Time-of-Flight sensor driver");
 MODULE_LICENSE("GPL");
 MODULE_VERSION(DRIVER_VERSION);
 
-module_init(stmvl53l0_init);
+late_initcall_sync(stmvl53l0_init);
 module_exit(stmvl53l0_exit);
 
