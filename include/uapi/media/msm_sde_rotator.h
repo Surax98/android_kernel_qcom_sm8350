@@ -5,11 +5,7 @@
 #include <linux/types.h>
 #include <linux/ioctl.h>
 
-/* UBWC formats: in msm-4.9/4.19's linux/videodev2.h, the 5.4 video techpack's own header */
-#ifndef __KERNEL__
-#include <vidc/media/msm_vidc_utils.h>
-#endif
-/* kernel builds (display rotator) don't see the vidc header; same fourccs */
+/* userspace gets the UBWC fourccs from linux/videodev2.h (msm-4.9 additions); kernel builds: */
 #ifndef V4L2_PIX_FMT_RGBA8888_UBWC
 #define V4L2_PIX_FMT_RGBA8888_UBWC	v4l2_fourcc('Q', 'R', 'G', 'B')
 #endif

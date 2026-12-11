@@ -2512,4 +2512,8 @@ struct v4l2_create_buffers {
 
 #define BASE_VIDIOC_PRIVATE	192		/* 192-255 are private */
 
+#ifndef __KERNEL__
+#include <linux/videodev2_msm49.h>
+#endif
+
 #endif /* _UAPI__LINUX_VIDEODEV2_H */
