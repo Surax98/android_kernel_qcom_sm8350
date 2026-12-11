@@ -105,15 +105,15 @@ static int g_right_fade_vol_per_step = 0;
 static int g_left_fade_vol_per_step = 0;
 static int g_left_fade_vol = 0;
 static int g_right_fade_vol = 0;
-bool lge_ess_fade_inout_init = false;
+static bool lge_ess_fade_inout_init = false;
 #endif
 struct es9218_reg {
     unsigned char   num;
     unsigned char   value;
 };
 
-struct wakeup_source *wl_sleep;
-struct wakeup_source *wl_shutdown;
+static struct wakeup_source *wl_sleep;
+static struct wakeup_source *wl_shutdown;
 
 #if defined(CONFIG_ARCH_SM8150)
 struct pm_qos_request req;
@@ -375,6 +375,14 @@ static u8  advance_harmonic_comp_left[4] = {0x76, 0x02, 0x3c, 0x00};
 static u8  advance_harmonic_comp_right[4] = {0x53, 0x02, 0x32, 0x00};
 static u8  aux_harmonic_comp_left[4] = {0x5e, 0x01, 0xd0, 0xfd};
 static u8  aux_harmonic_comp_right[4] = {0x22, 0x01, 0xee, 0xfd};
+#elif defined(CONFIG_MACH_SDM845_JUDY)
+/* LG G7 (judyln) values from LG's msm-4.9 driver */
+static u8  normal_harmonic_comp_left[4] = {0x78, 0x00, 0x9a, 0xfc};
+static u8  normal_harmonic_comp_right[4] = {0x1e, 0x00, 0x12, 0xfd};
+static u8  advance_harmonic_comp_left[4] = {0xfe, 0x01, 0x32, 0x00};
+static u8  advance_harmonic_comp_right[4] = {0x9a, 0x01, 0x64, 0x00};
+static u8  aux_harmonic_comp_left[4] = {0x1b, 0x01, 0x0c, 0xfe};
+static u8  aux_harmonic_comp_right[4] = {0xd2, 0x00, 0x34, 0xfe};
 #elif defined(CONFIG_MACH_KONA_TIMELM)
 static u8  normal_harmonic_comp_left[4] = {0x5b, 0xff, 0xd0, 0xfd}; //ESS_0103
 static u8  normal_harmonic_comp_right[4] = {0x3d, 0xff, 0x07, 0xfe}; //ESS_0103
