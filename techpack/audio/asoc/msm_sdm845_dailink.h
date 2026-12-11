@@ -6,6 +6,22 @@
 #include <sound/soc.h>
 
 /* FrontEnd DAI Links */
+/*
+ * LGE judyln: ES9218P Hi-Fi DAC on TERT MI2S/TDM (i2c-3 0x48) and TFA9872 speaker amp on
+ * QUAT MI2S (i2c-0 0x34). Until their codec drivers are built the links use the dummy codec,
+ * so the card (and the PCM numbering the audio HAL relies on) still registers.
+ */
+#if IS_ENABLED(CONFIG_SND_SOC_ES9218P)
+#define LGE_HIFI_DAC_CODEC	COMP_CODEC("es9218-codec.3-0048", "es9218-hifi")
+#else
+#define LGE_HIFI_DAC_CODEC	COMP_DUMMY()
+#endif
+#if IS_ENABLED(CONFIG_SND_SOC_TFA9872)
+#define LGE_SPK_AMP_CODEC	COMP_CODEC("tfa98xx.0-0034", "tfa98xx-aif-0-34")
+#else
+#define LGE_SPK_AMP_CODEC	COMP_DUMMY()
+#endif
+
 SND_SOC_DAILINK_DEFS(multimedia1,
 	DAILINK_COMP_ARRAY(COMP_CPU("MultiMedia1")),
 	DAILINK_COMP_ARRAY(COMP_DUMMY()),
@@ -14,7 +30,7 @@ SND_SOC_DAILINK_DEFS(multimedia1,
 SND_SOC_DAILINK_DEFS(multimedia2,
 	DAILINK_COMP_ARRAY(COMP_CPU("MultiMedia2")),
 	DAILINK_COMP_ARRAY(COMP_DUMMY()),
-	DAILINK_COMP_ARRAY(COMP_PLATFORM("msm-pcm-dsp.0")));
+	DAILINK_COMP_ARRAY(COMP_PLATFORM("msm-pcm-dsp.3")));	/* LGE */
 
 SND_SOC_DAILINK_DEFS(voicemmode1,
 	DAILINK_COMP_ARRAY(COMP_CPU("VoiceMMode1")),
@@ -304,7 +320,7 @@ SND_SOC_DAILINK_DEFS(sec_tdm_tx_0,
 
 SND_SOC_DAILINK_DEFS(tert_tdm_rx_0,
 	DAILINK_COMP_ARRAY(COMP_CPU("msm-dai-q6-tdm.36896")),
-	DAILINK_COMP_ARRAY(COMP_CODEC("msm-stub-codec.1", "msm-stub-rx")),
+	DAILINK_COMP_ARRAY(LGE_HIFI_DAC_CODEC),
 	DAILINK_COMP_ARRAY(COMP_PLATFORM("msm-pcm-routing")));
 
 SND_SOC_DAILINK_DEFS(tert_tdm_tx_0,
@@ -365,7 +381,7 @@ SND_SOC_DAILINK_DEFS(slimbus_3_rx,
 
 SND_SOC_DAILINK_DEFS(slimbus_3_tx,
 	DAILINK_COMP_ARRAY(COMP_CPU("msm-dai-q6-dev.16391")),
-	DAILINK_COMP_ARRAY(COMP_CODEC("tavil_codec", "tavil_tx1")),
+	DAILINK_COMP_ARRAY(COMP_CODEC("tavil_codec", "tavil_tx2")),	/* LGE */
 	DAILINK_COMP_ARRAY(COMP_PLATFORM("msm-pcm-routing")));
 
 SND_SOC_DAILINK_DEFS(slimbus_4_rx,
@@ -503,3 +519,34 @@ SND_SOC_DAILINK_DEFS(quat_auxpcm_tx,
 	DAILINK_COMP_ARRAY(COMP_CPU("msm-dai-q6-auxpcm.4")),
 	DAILINK_COMP_ARRAY(COMP_CODEC("msm-stub-codec.1", "msm-stub-tx")),
 	DAILINK_COMP_ARRAY(COMP_PLATFORM("msm-pcm-routing")));
+
+/* LGE judyln links (L41A_Android_S_v30f); MI2S cpu dais use the split 5.4 rx/tx ids */
+SND_SOC_DAILINK_DEFS(compress_capture,
+	DAILINK_COMP_ARRAY(COMP_CPU("MultiMedia17")),
+	DAILINK_COMP_ARRAY(COMP_DUMMY()),
+	DAILINK_COMP_ARRAY(COMP_PLATFORM("msm-compress-dsp")));
+
+SND_SOC_DAILINK_DEFS(lge_tert_mi2s_rx,
+	DAILINK_COMP_ARRAY(COMP_CPU("msm-dai-q6-mi2s.4")),
+	DAILINK_COMP_ARRAY(LGE_HIFI_DAC_CODEC),
+	DAILINK_COMP_ARRAY(COMP_PLATFORM("msm-pcm-routing")));
+
+SND_SOC_DAILINK_DEFS(lge_quat_mi2s_rx,
+	DAILINK_COMP_ARRAY(COMP_CPU("msm-dai-q6-mi2s.6")),
+	DAILINK_COMP_ARRAY(LGE_SPK_AMP_CODEC),
+	DAILINK_COMP_ARRAY(COMP_PLATFORM("msm-pcm-routing")));
+
+SND_SOC_DAILINK_DEFS(lge_quat_mi2s_tx,
+	DAILINK_COMP_ARRAY(COMP_CPU("msm-dai-q6-mi2s.7")),
+	DAILINK_COMP_ARRAY(LGE_SPK_AMP_CODEC),
+	DAILINK_COMP_ARRAY(COMP_PLATFORM("msm-pcm-hostless")));
+
+SND_SOC_DAILINK_DEFS(lge_dual_audio,
+	DAILINK_COMP_ARRAY(COMP_CPU("MultiMedia2")),
+	DAILINK_COMP_ARRAY(COMP_DUMMY()),
+	DAILINK_COMP_ARRAY(COMP_PLATFORM("msm-pcm-dsp.0")));
+
+SND_SOC_DAILINK_DEFS(lge_quat_mi2s_rx_hostless,
+	DAILINK_COMP_ARRAY(COMP_CPU("QUAT_MI2S_RX_HOSTLESS")),
+	DAILINK_COMP_ARRAY(COMP_DUMMY()),
+	DAILINK_COMP_ARRAY(COMP_PLATFORM("msm-pcm-hostless")));

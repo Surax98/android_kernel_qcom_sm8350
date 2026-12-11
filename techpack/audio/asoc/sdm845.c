@@ -32,6 +32,7 @@
 #include "codecs/wcd934x/wcd934x-mbhc.h"
 #include "codecs/wsa881x.h"
 #include "msm_sdm845_dailink.h"
+#include <linux/regulator/consumer.h>
 
 #define DRV_NAME "sdm845-asoc-snd"
 
@@ -137,21 +138,25 @@ enum {
 };
 
 enum pinctrl_pin_state {
-	STATE_DISABLE = 0, /* All pins are in sleep state */
-	STATE_MI2S_ACTIVE,  /* IS2 = active, TDM = sleep */
-	STATE_TDM_ACTIVE,  /* IS2 = sleep, TDM = active */
+	STATE_TERT_MI2S_DISABLE = 0,
+	STATE_TERT_MI2S_ACTIVE,
+	STATE_TDM_DISABLE,
+	STATE_TDM_ACTIVE,
+	STATE_QUAT_MI2S_DISABLE,
+	STATE_QUAT_MI2S_ACTIVE,
 };
 
 struct msm_pinctrl_info {
 	struct pinctrl *pinctrl;
-	struct pinctrl_state *mi2s_disable;
+	struct pinctrl_state *tert_mi2s_disable;
+	struct pinctrl_state *quat_mi2s_disable;
 	struct pinctrl_state *tdm_disable;
-	struct pinctrl_state *mi2s_active;
+	struct pinctrl_state *tert_mi2s_active;
+	struct pinctrl_state *quat_mi2s_active;
 	struct pinctrl_state *tdm_active;
 	enum pinctrl_pin_state curr_state;
 };
 
-static atomic_t pinctrl_ref_count;
 
 struct msm_asoc_mach_data {
 	u32 mclk_freq;
@@ -173,8 +178,8 @@ struct msm_asoc_wcd93xx_codec {
 				   enum afe_config_type config_type);
 };
 
-static const char *const pin_states[] = {"sleep", "i2s-active",
-					 "tdm-active"};
+static const char *const pin_states[] = {"tert-mi2s-sleep","tert-mi2s-active","tert-tdm-sleep",
+						"tert-tdm-active", "quat-mi2s-sleep", "quat-mi2s-active"};
 
 enum {
 	TDM_0 = 0,
@@ -224,14 +229,14 @@ static struct dev_config tdm_rx_cfg[TDM_INTERFACE_MAX][TDM_PORT_MAX] = {
 		{SAMPLING_RATE_48KHZ, SNDRV_PCM_FORMAT_S16_LE, 1}, /* RX_7 */
 	},
 	{ /* TERT TDM */
-		{SAMPLING_RATE_48KHZ, SNDRV_PCM_FORMAT_S16_LE, 1}, /* RX_0 */
-		{SAMPLING_RATE_48KHZ, SNDRV_PCM_FORMAT_S16_LE, 1}, /* RX_1 */
-		{SAMPLING_RATE_48KHZ, SNDRV_PCM_FORMAT_S16_LE, 1}, /* RX_2 */
-		{SAMPLING_RATE_48KHZ, SNDRV_PCM_FORMAT_S16_LE, 1}, /* RX_3 */
-		{SAMPLING_RATE_48KHZ, SNDRV_PCM_FORMAT_S16_LE, 1}, /* RX_4 */
-		{SAMPLING_RATE_48KHZ, SNDRV_PCM_FORMAT_S16_LE, 1}, /* RX_5 */
-		{SAMPLING_RATE_48KHZ, SNDRV_PCM_FORMAT_S16_LE, 1}, /* RX_6 */
-		{SAMPLING_RATE_48KHZ, SNDRV_PCM_FORMAT_S16_LE, 1}, /* RX_7 */
+		{SAMPLING_RATE_48KHZ, SNDRV_PCM_FORMAT_S16_LE, 2}, /* RX_0 */
+		{SAMPLING_RATE_48KHZ, SNDRV_PCM_FORMAT_S16_LE, 2}, /* RX_1 */
+		{SAMPLING_RATE_48KHZ, SNDRV_PCM_FORMAT_S16_LE, 2}, /* RX_2 */
+		{SAMPLING_RATE_48KHZ, SNDRV_PCM_FORMAT_S16_LE, 2}, /* RX_3 */
+		{SAMPLING_RATE_48KHZ, SNDRV_PCM_FORMAT_S16_LE, 2}, /* RX_4 */
+		{SAMPLING_RATE_48KHZ, SNDRV_PCM_FORMAT_S16_LE, 2}, /* RX_5 */
+		{SAMPLING_RATE_48KHZ, SNDRV_PCM_FORMAT_S16_LE, 2}, /* RX_6 */
+		{SAMPLING_RATE_48KHZ, SNDRV_PCM_FORMAT_S16_LE, 2}, /* RX_7 */
 	},
 	{ /* QUAT TDM */
 		{SAMPLING_RATE_48KHZ, SNDRV_PCM_FORMAT_S16_LE, 1}, /* RX_0 */
@@ -426,14 +431,14 @@ static struct dev_config mi2s_rx_cfg[] = {
 	[PRIM_MI2S] = {SAMPLING_RATE_48KHZ, SNDRV_PCM_FORMAT_S16_LE, 2},
 	[SEC_MI2S]  = {SAMPLING_RATE_48KHZ, SNDRV_PCM_FORMAT_S16_LE, 2},
 	[TERT_MI2S] = {SAMPLING_RATE_48KHZ, SNDRV_PCM_FORMAT_S16_LE, 2},
-	[QUAT_MI2S] = {SAMPLING_RATE_48KHZ, SNDRV_PCM_FORMAT_S16_LE, 2},
+	[QUAT_MI2S] = {SAMPLING_RATE_48KHZ, SNDRV_PCM_FORMAT_S24_LE, 2},
 };
 
 static struct dev_config mi2s_tx_cfg[] = {
 	[PRIM_MI2S] = {SAMPLING_RATE_48KHZ, SNDRV_PCM_FORMAT_S16_LE, 1},
 	[SEC_MI2S]  = {SAMPLING_RATE_48KHZ, SNDRV_PCM_FORMAT_S16_LE, 1},
 	[TERT_MI2S] = {SAMPLING_RATE_48KHZ, SNDRV_PCM_FORMAT_S16_LE, 1},
-	[QUAT_MI2S] = {SAMPLING_RATE_48KHZ, SNDRV_PCM_FORMAT_S16_LE, 1},
+	[QUAT_MI2S] = {SAMPLING_RATE_48KHZ, SNDRV_PCM_FORMAT_S24_LE, 2},
 };
 
 static struct dev_config aux_pcm_rx_cfg[] = {
@@ -490,12 +495,12 @@ static char const *tdm_ch_text[] = {"One", "Two", "Three", "Four",
 				    "Five", "Six", "Seven", "Eight"};
 static char const *tdm_bit_format_text[] = {"S16_LE", "S24_LE", "S32_LE"};
 static char const *tdm_sample_rate_text[] = {"KHZ_8", "KHZ_16", "KHZ_32",
-					     "KHZ_48", "KHZ_176P4",
-					     "KHZ_352P8"};
+					    "KHZ_48", "KHZ_96","KHZ_176P4","KHZ_192",
+					    "KHZ_352P8","KHZ_384"};
 static const char *const auxpcm_rate_text[] = {"KHZ_8", "KHZ_16"};
 static char const *mi2s_rate_text[] = {"KHZ_8", "KHZ_11P025", "KHZ_16",
 				      "KHZ_22P05", "KHZ_32", "KHZ_44P1",
-				      "KHZ_48", "KHZ_96", "KHZ_192"};
+				      "KHZ_48", "KHZ_88P2","KHZ_96", "KHZ_176P4", "KHZ_192", "KHZ_384"};
 static const char *const mi2s_ch_text[] = {"One", "Two", "Three", "Four",
 					   "Five", "Six", "Seven",
 					   "Eight"};
@@ -523,6 +528,7 @@ static SOC_ENUM_SINGLE_EXT_DECL(ext_disp_rx_format, ext_disp_bit_format_text);
 static SOC_ENUM_SINGLE_EXT_DECL(slim_0_rx_sample_rate, slim_sample_rate_text);
 static SOC_ENUM_SINGLE_EXT_DECL(slim_2_rx_sample_rate, slim_sample_rate_text);
 static SOC_ENUM_SINGLE_EXT_DECL(slim_0_tx_sample_rate, slim_sample_rate_text);
+static SOC_ENUM_SINGLE_EXT_DECL(slim_1_tx_sample_rate, slim_sample_rate_text);
 static SOC_ENUM_SINGLE_EXT_DECL(slim_5_rx_sample_rate, slim_sample_rate_text);
 static SOC_ENUM_SINGLE_EXT_DECL(slim_6_rx_sample_rate, slim_sample_rate_text);
 static SOC_ENUM_SINGLE_EXT_DECL(bt_sample_rate, bt_sample_rate_text);
@@ -576,6 +582,195 @@ static bool is_wsa8810;
 static bool codec_reg_done;
 static struct msm_asoc_wcd93xx_codec msm_codec_fn;
 
+static int use_3rd_spkr_amp;
+static int use_ras_spkr_amp;
+static int fmradio_lna_en_gpio;
+static int fmradio_rf_ctrl_gpio;
+struct regulator *lna_regulator;
+struct regulator *spdt_regulator;
+bool lna_regulator_enabled;
+bool lna_spdt_regulator_ctrl;
+
+static const char * const fmradio_lna_state_texts[] = {
+	"Off",
+	"On",
+};
+static const struct soc_enum fmradio_lna_state_enum =
+SOC_ENUM_SINGLE(SND_SOC_NOPM, 0,
+		ARRAY_SIZE(fmradio_lna_state_texts),
+		fmradio_lna_state_texts);
+
+static const char * const fmradio_rf_ctrl_texts[] = {
+	"Off",
+	"On",
+};
+static const struct soc_enum fmradio_rf_ctrl_enum =
+SOC_ENUM_SINGLE(SND_SOC_NOPM, 0,
+		ARRAY_SIZE(fmradio_rf_ctrl_texts),
+		fmradio_rf_ctrl_texts);
+
+static int fmradio_lna_regulator_control(bool state)
+{
+	int ret = 0;
+
+	pr_debug("%s : %d\n",__func__, state);
+	if(state && !lna_regulator_enabled){
+		ret = regulator_enable(lna_regulator);
+		if (ret < 0)
+			pr_err("%s fail to enable lna_regulator: %d\n",__func__	,ret);
+		else
+			lna_regulator_enabled = true;
+	} else {
+		if(lna_regulator_enabled) {
+			ret = regulator_disable(lna_regulator);
+			if(ret < 0)
+				pr_err("%s fail to disable lna_regulator: %d\n",__func__,ret);
+			else
+				lna_regulator_enabled = false;
+		}
+	}
+	return 0;
+}
+
+static int fmradio_lna_spdt_regulator_control(bool state)
+{
+	int ret1 = 0;
+	int ret2 = 0;
+
+	pr_debug("%s : %d\n",__func__, state);
+	if(state && !lna_regulator_enabled){
+		ret1 = regulator_enable(lna_regulator);
+		ret2 = regulator_enable(spdt_regulator);
+		if (ret1 < 0 || ret2 < 0) {
+			pr_err("%s fail to enable lna_regulator: %d, spdt_regulator: %d\n", __func__, ret1, ret2);
+		} else {
+			lna_regulator_enabled = true;
+		}
+	} else {
+		if(lna_regulator_enabled) {
+			ret1 = regulator_disable(lna_regulator);
+			ret2 = regulator_disable(spdt_regulator);
+			if (ret1 < 0 || ret2 < 0) {
+				pr_err("%s fail to enable lna_regulator: %d, spdt_regulator: %d\n", __func__, ret1, ret2);
+			} else {
+				lna_regulator_enabled = false;
+			}
+		}
+	}
+
+	return 0;
+}
+
+static int fmradio_lna_state_get(struct snd_kcontrol *kcontrol,
+		struct snd_ctl_elem_value *ucontrol)
+{
+	int lna_state;
+
+	if (fmradio_lna_en_gpio < 0) {
+		pr_err("%s: unsupported control: %s", __func__, kcontrol->id.name);
+		return -EINVAL;
+	}
+
+	lna_state = gpio_get_value(fmradio_lna_en_gpio);
+	ucontrol->value.enumerated.item[0] = lna_state;
+	pr_debug("%s : %d\n", __func__, lna_state);
+	return 0;
+}
+
+static int fmradio_lna_state_put(struct snd_kcontrol *kcontrol,
+		struct snd_ctl_elem_value *ucontrol)
+{
+	int lna_state = ucontrol->value.enumerated.item[0];
+	int ret = 0;
+
+	if (fmradio_lna_en_gpio < 0) {
+		pr_err("%s: unsupported control: %s %d", __func__, kcontrol->id.name,fmradio_lna_en_gpio);
+		return -EINVAL;
+	}
+
+	switch(ucontrol->value.enumerated.item[0]) {
+		case 0:
+			gpio_set_value(fmradio_lna_en_gpio, 0);
+			if (!lna_spdt_regulator_ctrl)
+				ret = fmradio_lna_regulator_control(false);
+			else
+				ret = fmradio_lna_spdt_regulator_control(false);
+
+			pr_info("%s: low fmradio_lna_en_gpio\n", __func__);
+			break;
+		case 1:
+			if (gpio_get_value(fmradio_lna_en_gpio)) {
+				pr_debug("%s: force disable fmradio_lna_en_gpio", __func__);
+				gpio_set_value(fmradio_lna_en_gpio, 0);
+				if (!lna_spdt_regulator_ctrl)
+					ret = fmradio_lna_regulator_control(false);
+				else
+					ret = fmradio_lna_spdt_regulator_control(false);
+			}
+
+			if (!lna_spdt_regulator_ctrl)
+				ret = fmradio_lna_regulator_control(true);
+			else
+				ret = fmradio_lna_spdt_regulator_control(true);
+
+			gpio_set_value(fmradio_lna_en_gpio, 1);
+			pr_info("%s: high fmradio_lna_en_gpio\n", __func__);
+			break;
+		default:
+			pr_err("%s: invalid value %d\n", __func__, lna_state);
+			break;
+	}
+	return ret;
+}
+static int fmradio_rf_ctrl_get(struct snd_kcontrol *kcontrol,
+		struct snd_ctl_elem_value *ucontrol)
+{
+	int rf_enable;
+
+	if (fmradio_rf_ctrl_gpio < 0) {
+		pr_err("%s: unsupported control: %s", __func__, kcontrol->id.name);
+		return -EINVAL;
+	}
+
+	rf_enable = gpio_get_value(fmradio_rf_ctrl_gpio);
+	ucontrol->value.enumerated.item[0] = rf_enable;
+	pr_debug("%s : %d\n", __func__, rf_enable);
+
+	return 0;
+}
+
+static int fmradio_rf_ctrl_put(struct snd_kcontrol *kcontrol,
+		struct snd_ctl_elem_value *ucontrol)
+{
+    /* DMB_FM_SPDT switch control (GPIO 92)
+       SPDT-switch is LOW when FMradio start*/
+
+	int rf_enable = ucontrol->value.enumerated.item[0];
+
+	if (fmradio_rf_ctrl_gpio < 0) {
+		pr_err("%s: unsupported control: %s %d", __func__, kcontrol->id.name,fmradio_rf_ctrl_gpio);
+		return -EINVAL;
+	}
+
+	switch(ucontrol->value.enumerated.item[0]) {
+		case 0:
+			gpio_set_value(fmradio_rf_ctrl_gpio, 1);
+			pr_info("%s: disable fmradio-rf-ctrl-gpio \n", __func__);
+			break;
+		case 1:
+			gpio_set_value(fmradio_rf_ctrl_gpio, 0);
+			pr_info("%s: enable fmradio-rf-ctrl-gpio \n", __func__);
+			break;
+		default:
+			pr_err("%s: invalid value %d \n", __func__, rf_enable);
+			break;
+	}
+
+	pr_info("%s : %d\n", __func__, rf_enable);
+	return 0;
+}
+
+
 static void *def_tavil_mbhc_cal(void);
 static int msm_snd_enable_codec_ext_clk(struct snd_soc_component *component,
 					int enable, bool dapm);
@@ -588,7 +783,7 @@ static int msm_wsa881x_init(struct snd_soc_pcm_runtime *rtd);
 static struct wcd_mbhc_config wcd_mbhc_cfg = {
 	.read_fw_bin = false,
 	.calibration = NULL,
-	.detect_extn_cable = true,
+	.detect_extn_cable = false,
 	.mono_stero_detection = false,
 	.swap_gnd_mic = NULL,
 	.hs_ext_micbias = true,
@@ -1829,10 +2024,19 @@ static int tdm_get_sample_rate(int value)
 		sample_rate = SAMPLING_RATE_48KHZ;
 		break;
 	case 4:
-		sample_rate = SAMPLING_RATE_176P4KHZ;
+		sample_rate = SAMPLING_RATE_96KHZ;
 		break;
 	case 5:
+		sample_rate = SAMPLING_RATE_176P4KHZ;
+		break;
+	case 6:
+		sample_rate = SAMPLING_RATE_192KHZ;
+		break;
+	case 7:
 		sample_rate = SAMPLING_RATE_352P8KHZ;
+		break;
+	case 8:
+		sample_rate = SAMPLING_RATE_384KHZ;
 		break;
 	default:
 		sample_rate = SAMPLING_RATE_48KHZ;
@@ -1874,11 +2078,20 @@ static int tdm_get_sample_rate_val(int sample_rate)
 	case SAMPLING_RATE_48KHZ:
 		sample_rate_val = 3;
 		break;
-	case SAMPLING_RATE_176P4KHZ:
+	case SAMPLING_RATE_96KHZ:
 		sample_rate_val = 4;
 		break;
-	case SAMPLING_RATE_352P8KHZ:
+	case SAMPLING_RATE_176P4KHZ:
 		sample_rate_val = 5;
+		break;
+	case SAMPLING_RATE_192KHZ:
+		sample_rate_val = 6;
+		break;
+	case SAMPLING_RATE_352P8KHZ:
+		sample_rate_val = 7;
+		break;
+	case SAMPLING_RATE_384KHZ:
+		sample_rate_val = 8;
 		break;
 	default:
 		sample_rate_val = 3;
@@ -2455,11 +2668,20 @@ static int mi2s_get_sample_rate_val(int sample_rate)
 	case SAMPLING_RATE_48KHZ:
 		sample_rate_val = 6;
 		break;
-	case SAMPLING_RATE_96KHZ:
+	case SAMPLING_RATE_88P2KHZ:
 		sample_rate_val = 7;
 		break;
-	case SAMPLING_RATE_192KHZ:
+	case SAMPLING_RATE_96KHZ:
 		sample_rate_val = 8;
+		break;
+	case SAMPLING_RATE_176P4KHZ:
+		sample_rate_val = 9;
+		break;
+	case SAMPLING_RATE_192KHZ:
+		sample_rate_val = 10;
+		break;
+	case SAMPLING_RATE_384KHZ:
+		sample_rate_val = 11;
 		break;
 	default:
 		sample_rate_val = 6;
@@ -2495,10 +2717,19 @@ static int mi2s_get_sample_rate(int value)
 		sample_rate = SAMPLING_RATE_48KHZ;
 		break;
 	case 7:
-		sample_rate = SAMPLING_RATE_96KHZ;
+		sample_rate = SAMPLING_RATE_88P2KHZ;
 		break;
 	case 8:
+		sample_rate = SAMPLING_RATE_96KHZ;
+		break;
+	case 9:
+		sample_rate = SAMPLING_RATE_176P4KHZ;
+		break;
+	case 10:
 		sample_rate = SAMPLING_RATE_192KHZ;
+		break;
+	case 11:
+		sample_rate = SAMPLING_RATE_384KHZ;
 		break;
 	default:
 		sample_rate = SAMPLING_RATE_48KHZ;
@@ -2978,6 +3209,8 @@ static const struct snd_kcontrol_new msm_snd_controls[] = {
 			slim_rx_sample_rate_get, slim_rx_sample_rate_put),
 	SOC_ENUM_EXT("SLIM_0_TX SampleRate", slim_0_tx_sample_rate,
 			slim_tx_sample_rate_get, slim_tx_sample_rate_put),
+	SOC_ENUM_EXT("SLIM_1_TX SampleRate", slim_1_tx_sample_rate,
+			slim_tx_sample_rate_get, slim_tx_sample_rate_put),
 	SOC_ENUM_EXT("SLIM_5_RX SampleRate", slim_5_rx_sample_rate,
 			slim_rx_sample_rate_get, slim_rx_sample_rate_put),
 	SOC_ENUM_EXT("SLIM_6_RX SampleRate", slim_6_rx_sample_rate,
@@ -3183,6 +3416,10 @@ static const struct snd_kcontrol_new msm_snd_controls[] = {
 			msm_qos_ctl_put),
 	SOC_SINGLE_MULTI_EXT("TDM Slot Map", SND_SOC_NOPM, 0, 255, 0, 4,
 			NULL, tdm_slot_map_put),
+	SOC_ENUM_EXT("FM_LNA_ENABLE",fmradio_lna_state_enum,
+		fmradio_lna_state_get, fmradio_lna_state_put),
+	SOC_ENUM_EXT("FM_RF_ENABLE", fmradio_rf_ctrl_enum,
+		fmradio_rf_ctrl_get, fmradio_rf_ctrl_put),
 };
 
 static int msm_snd_enable_codec_ext_clk(struct snd_soc_component *component,
@@ -3298,10 +3535,10 @@ static const struct snd_soc_dapm_widget msm_dapm_widgets[] = {
 	SND_SOC_DAPM_SPK("hifi amp", msm_hifi_ctrl_event),
 	SND_SOC_DAPM_MIC("Handset Mic", NULL),
 	SND_SOC_DAPM_MIC("Headset Mic", NULL),
-	SND_SOC_DAPM_MIC("ANCRight Headset Mic", NULL),
-	SND_SOC_DAPM_MIC("ANCLeft Headset Mic", NULL),
-	SND_SOC_DAPM_MIC("Analog Mic5", NULL),
-
+	SND_SOC_DAPM_MIC("Handset 2nd Mic", NULL),
+	SND_SOC_DAPM_MIC("Handset 3rd Mic", NULL),
+//	SND_SOC_DAPM_MIC("Analog Mic5", NULL),
+//	SND_SOC_DAPM_MIC("Analog Mic6", NULL),
 	SND_SOC_DAPM_MIC("Digital Mic0", NULL),
 	SND_SOC_DAPM_MIC("Digital Mic1", NULL),
 	SND_SOC_DAPM_MIC("Digital Mic2", NULL),
@@ -3539,6 +3776,8 @@ static int msm_be_hw_params_fixup(struct snd_soc_pcm_runtime *rtd,
 		break;
 
 	case MSM_BACKEND_DAI_SLIMBUS_7_TX:
+		param_set_mask(params, SNDRV_PCM_HW_PARAM_FORMAT,
+				slim_tx_cfg[SLIM_TX_7].bit_format);
 		rate->min = rate->max = slim_tx_cfg[SLIM_TX_7].sample_rate;
 		channels->min = channels->max =
 			slim_tx_cfg[SLIM_TX_7].channels;
@@ -4041,15 +4280,16 @@ static int msm_audrx_init(struct snd_soc_pcm_runtime *rtd)
 
 	snd_soc_dapm_ignore_suspend(dapm, "Handset Mic");
 	snd_soc_dapm_ignore_suspend(dapm, "Headset Mic");
-	snd_soc_dapm_ignore_suspend(dapm, "ANCRight Headset Mic");
-	snd_soc_dapm_ignore_suspend(dapm, "ANCLeft Headset Mic");
+	snd_soc_dapm_ignore_suspend(dapm, "Handset 2nd Mic");
+	snd_soc_dapm_ignore_suspend(dapm, "Handset 3rd Mic");
 	snd_soc_dapm_ignore_suspend(dapm, "Digital Mic0");
 	snd_soc_dapm_ignore_suspend(dapm, "Digital Mic1");
 	snd_soc_dapm_ignore_suspend(dapm, "Digital Mic2");
 	snd_soc_dapm_ignore_suspend(dapm, "Digital Mic3");
 	snd_soc_dapm_ignore_suspend(dapm, "Digital Mic4");
 	snd_soc_dapm_ignore_suspend(dapm, "Digital Mic5");
-	snd_soc_dapm_ignore_suspend(dapm, "Analog Mic5");
+//	snd_soc_dapm_ignore_suspend(dapm, "Analog Mic5");
+//	snd_soc_dapm_ignore_suspend(dapm, "Analog Mic6");
 	snd_soc_dapm_ignore_suspend(dapm, "MADINPUT");
 	snd_soc_dapm_ignore_suspend(dapm, "MAD_CPE_INPUT");
 	snd_soc_dapm_ignore_suspend(dapm, "MAD_CPE_OUT1");
@@ -4066,6 +4306,7 @@ static int msm_audrx_init(struct snd_soc_pcm_runtime *rtd)
 	snd_soc_dapm_ignore_suspend(dapm, "VIINPUT");
 	snd_soc_dapm_ignore_suspend(dapm, "ANC HPHL");
 	snd_soc_dapm_ignore_suspend(dapm, "ANC HPHR");
+	snd_soc_dapm_ignore_suspend(dapm, "WDMA3_OUT");
 
 	snd_soc_dapm_sync(dapm);
 
@@ -4157,14 +4398,14 @@ static void *def_tavil_mbhc_cal(void)
 	btn_high = ((void *)&btn_cfg->_v_btn_low) +
 		(sizeof(btn_cfg->_v_btn_low[0]) * btn_cfg->num_btn);
 
-	btn_high[0] = 75;
-	btn_high[1] = 150;
-	btn_high[2] = 237;
-	btn_high[3] = 500;
-	btn_high[4] = 500;
-	btn_high[5] = 500;
-	btn_high[6] = 500;
-	btn_high[7] = 500;
+	btn_high[0] = 80;
+	btn_high[1] = 140;
+	btn_high[2] = 240;
+	btn_high[3] = 450;
+	btn_high[4] = 450;
+	btn_high[5] = 450;
+	btn_high[6] = 450;
+	btn_high[7] = 450;
 
 	return tavil_wcd_cal;
 }
@@ -4450,6 +4691,39 @@ err:
 	return ret;
 }
 
+static int check_supported_pinctrl(struct msm_pinctrl_info *pinctrl_info,enum pinctrl_pin_state new_state) {
+	int ret = true;
+
+	switch(new_state){
+		case STATE_TERT_MI2S_ACTIVE:
+		case STATE_TERT_MI2S_DISABLE:
+			if(pinctrl_info->tert_mi2s_active == NULL || pinctrl_info->tert_mi2s_disable == NULL) {
+				pr_err("%s: unsupported pincrtl %d\n", __func__,new_state);
+				ret = false;
+			}
+			break;
+		case STATE_TDM_ACTIVE:
+		case STATE_TDM_DISABLE:
+			if(pinctrl_info->tdm_active == NULL || pinctrl_info->tdm_disable == NULL) {
+				pr_err("%s: unsupported pincrtl %d\n", __func__,new_state);
+				ret = false;
+			}
+			break;
+		case STATE_QUAT_MI2S_ACTIVE:
+		case STATE_QUAT_MI2S_DISABLE:
+			if(pinctrl_info->quat_mi2s_active == NULL || pinctrl_info->quat_mi2s_disable == NULL) {
+				pr_err("%s: unsupported pincrtl %d\n", __func__,new_state);
+				ret = false;
+			}
+			break;
+		default:
+			pr_err("%s: TLMM pin state is invalid\n", __func__);
+			ret = false;
+			break;
+	}
+
+	return ret;
+}
 static int msm_set_pinctrl(struct msm_pinctrl_info *pinctrl_info,
 				enum pinctrl_pin_state new_state)
 {
@@ -4468,27 +4742,36 @@ static int msm_set_pinctrl(struct msm_pinctrl_info *pinctrl_info,
 		goto err;
 	}
 
+	if(!check_supported_pinctrl(pinctrl_info,new_state)) {
+		ret = -EINVAL;
+		goto err;
+	}
+
 	curr_state = pinctrl_info->curr_state;
 	pinctrl_info->curr_state = new_state;
 	pr_debug("%s: curr_state = %s new_state = %s\n", __func__,
 		 pin_states[curr_state], pin_states[pinctrl_info->curr_state]);
+	pr_debug("%s: pinctrl_info->curr_state:%d\n", __func__, pinctrl_info->curr_state);
 
 	if (curr_state == pinctrl_info->curr_state) {
 		pr_debug("%s: Already in same state\n", __func__);
 		goto err;
 	}
 
-	if (curr_state != STATE_DISABLE &&
-		pinctrl_info->curr_state != STATE_DISABLE) {
-		pr_debug("%s: state already active cannot switch\n", __func__);
-		ret = -EIO;
-		goto err;
-	}
-
 	switch (pinctrl_info->curr_state) {
-	case STATE_MI2S_ACTIVE:
+	case STATE_TERT_MI2S_ACTIVE:
 		ret = pinctrl_select_state(pinctrl_info->pinctrl,
-					pinctrl_info->mi2s_active);
+					pinctrl_info->tert_mi2s_active);
+		if (ret) {
+			pr_err("%s: MI2S state select failed with %d\n",
+				__func__, ret);
+			ret = -EIO;
+			goto err;
+		}
+		break;
+	case STATE_QUAT_MI2S_ACTIVE:
+		ret = pinctrl_select_state(pinctrl_info->pinctrl,
+					pinctrl_info->quat_mi2s_active);
 		if (ret) {
 			pr_err("%s: MI2S state select failed with %d\n",
 				__func__, ret);
@@ -4506,16 +4789,31 @@ static int msm_set_pinctrl(struct msm_pinctrl_info *pinctrl_info,
 			goto err;
 		}
 		break;
-	case STATE_DISABLE:
-		if (curr_state == STATE_MI2S_ACTIVE) {
-			ret = pinctrl_select_state(pinctrl_info->pinctrl,
-					pinctrl_info->mi2s_disable);
-		} else {
-			ret = pinctrl_select_state(pinctrl_info->pinctrl,
-					pinctrl_info->tdm_disable);
-		}
+	case STATE_TERT_MI2S_DISABLE:
+		ret = pinctrl_select_state(pinctrl_info->pinctrl,
+					pinctrl_info->tert_mi2s_disable);
 		if (ret) {
-			pr_err("%s:  state disable failed with %d\n",
+			pr_err("%s: mi2s state disable failed with %d\n",
+				__func__, ret);
+			ret = -EIO;
+			goto err;
+		}
+		break;
+	case STATE_QUAT_MI2S_DISABLE:
+		ret = pinctrl_select_state(pinctrl_info->pinctrl,
+					pinctrl_info->quat_mi2s_disable);
+		if (ret) {
+			pr_err("%s: mi2s state disable failed with %d\n",
+				__func__, ret);
+			ret = -EIO;
+			goto err;
+		}
+		break;
+	case STATE_TDM_DISABLE:
+		ret = pinctrl_select_state(pinctrl_info->pinctrl,
+					pinctrl_info->tdm_disable);
+		if (ret) {
+			pr_err("%s: tdm state disable failed with %d\n",
 				__func__, ret);
 			ret = -EIO;
 			goto err;
@@ -4565,42 +4863,70 @@ static int msm_get_pinctrl(struct platform_device *pdev)
 	pinctrl_info->pinctrl = pinctrl;
 
 	/* get all the states handles from Device Tree */
-	pinctrl_info->mi2s_disable = pinctrl_lookup_state(pinctrl,
-						"quat_mi2s_disable");
-	if (IS_ERR(pinctrl_info->mi2s_disable)) {
-		pr_err("%s: could not get mi2s_disable pinstate\n", __func__);
-		goto err;
+	pinctrl_info->tert_mi2s_disable = pinctrl_lookup_state(pinctrl,
+						"tert-mi2s-sleep");
+	if (IS_ERR(pinctrl_info->tert_mi2s_disable)) {
+		pr_err("%s: could not get tert_disable pinstate\n", __func__);
+		pinctrl_info->tert_mi2s_disable=NULL;
 	}
-	pinctrl_info->mi2s_active = pinctrl_lookup_state(pinctrl,
-						"quat_mi2s_enable");
-	if (IS_ERR(pinctrl_info->mi2s_active)) {
-		pr_err("%s: could not get mi2s_active pinstate\n", __func__);
-		goto err;
+	pinctrl_info->tert_mi2s_active = pinctrl_lookup_state(pinctrl,
+						"tert-mi2s-active");
+	if (IS_ERR(pinctrl_info->tert_mi2s_active)) {
+		pr_err("%s: could not get tert_active pinstate\n", __func__);
+		pinctrl_info->tert_mi2s_active=NULL;
 	}
-	pinctrl_info->tdm_disable = pinctrl_lookup_state(pinctrl,
-						"quat_tdm_disable");
-	if (IS_ERR(pinctrl_info->tdm_disable)) {
-		pr_err("%s: could not get tdm_disable pinstate\n", __func__);
-		goto err;
+	pinctrl_info->quat_mi2s_disable = pinctrl_lookup_state(pinctrl,
+						"quat-mi2s-sleep");
+	if (IS_ERR(pinctrl_info->quat_mi2s_disable)) {
+		pr_err("%s: could not get quat_disable pinstate\n", __func__);
+		pinctrl_info->quat_mi2s_disable=NULL;
 	}
+	pinctrl_info->quat_mi2s_active = pinctrl_lookup_state(pinctrl,
+						"quat-mi2s-active");
+	if (IS_ERR(pinctrl_info->quat_mi2s_active)) {
+		pr_err("%s: could not get quat_active pinstate\n",
+			__func__);
+		pinctrl_info->quat_mi2s_active=NULL;
+	}
+
 	pinctrl_info->tdm_active = pinctrl_lookup_state(pinctrl,
-						"quat_tdm_enable");
+						"tert-tdm-active");
 	if (IS_ERR(pinctrl_info->tdm_active)) {
 		pr_err("%s: could not get tdm_active pinstate\n",
 			__func__);
-		goto err;
+		pinctrl_info->tdm_active=NULL;
 	}
+
+	pinctrl_info->tdm_disable = pinctrl_lookup_state(pinctrl,
+						"tert-tdm-sleep");
+	if (IS_ERR(pinctrl_info->tdm_disable)) {
+		pr_err("%s: could not get tdm_active pinstate\n",
+			__func__);
+		pinctrl_info->tdm_disable=NULL;
+	}
+
 	/* Reset the TLMM pins to a default state */
-	ret = pinctrl_select_state(pinctrl_info->pinctrl,
-					pinctrl_info->mi2s_disable);
-	if (ret != 0) {
-		pr_err("%s: Disable TLMM pins failed with %d\n",
-			__func__, ret);
-		ret = -EIO;
-		goto err;
+	if(pinctrl_info->quat_mi2s_disable != NULL) {
+		ret = pinctrl_select_state(pinctrl_info->pinctrl,
+						pinctrl_info->quat_mi2s_disable);
+		if (ret != 0) {
+			pr_err("%s: Disable TLMM pins failed with %d\n",
+				__func__, ret);
+			ret = -EIO;
+			goto err;
+		}
+		pinctrl_info->curr_state = STATE_QUAT_MI2S_DISABLE;
 	}
-	pinctrl_info->curr_state = STATE_DISABLE;
-	atomic_set(&pinctrl_ref_count, 0);
+	if(pinctrl_info->tert_mi2s_disable != NULL) {
+		ret = pinctrl_select_state(pinctrl_info->pinctrl,
+						pinctrl_info->tert_mi2s_disable);
+		if (ret != 0) {
+			pr_err("%s: Disable TLMM pins failed with %d\n",
+				__func__, ret);
+			ret = -EIO;
+			goto err;
+		}
+	}
 
 	return 0;
 
@@ -4618,14 +4944,13 @@ static int msm_tdm_be_hw_params_fixup(struct snd_soc_pcm_runtime *rtd,
 					SNDRV_PCM_HW_PARAM_RATE);
 	struct snd_interval *channels = hw_param_interval(params,
 					SNDRV_PCM_HW_PARAM_CHANNELS);
-
-	if (cpu_dai->id == AFE_PORT_ID_QUATERNARY_TDM_RX) {
+	if (cpu_dai->id == AFE_PORT_ID_TERTIARY_TDM_RX) {
 		channels->min = channels->max =
-				tdm_rx_cfg[TDM_QUAT][TDM_0].channels;
+				tdm_rx_cfg[TDM_TERT][TDM_0].channels;
 		param_set_mask(params, SNDRV_PCM_HW_PARAM_FORMAT,
-			       tdm_rx_cfg[TDM_QUAT][TDM_0].bit_format);
+			       tdm_rx_cfg[TDM_TERT][TDM_0].bit_format);
 		rate->min = rate->max =
-				tdm_rx_cfg[TDM_QUAT][TDM_0].sample_rate;
+				tdm_rx_cfg[TDM_TERT][TDM_0].sample_rate;
 	} else if (cpu_dai->id == AFE_PORT_ID_QUATERNARY_TDM_RX_1) {
 		channels->min = channels->max =
 				tdm_rx_cfg[TDM_QUAT][TDM_1].channels;
@@ -4658,13 +4983,35 @@ static int sdm845_tdm_snd_hw_params(struct snd_pcm_substream *substream,
 	struct snd_soc_pcm_runtime *rtd = substream->private_data;
 	struct snd_soc_dai *cpu_dai = rtd->cpu_dai;
 	int ret = 0;
-	int slot_width = TDM_SLOT_WIDTH_BITS;
+	int slot_width = 16;
 	int channels, slots = TDM_MAX_SLOTS;
 	unsigned int slot_mask, rate, clk_freq;
 	unsigned int *slot_offset;
 	unsigned int path_dir = 0, interface = 0, channel_interface = 0;
 
 	pr_debug("%s: dai id = 0x%x\n", __func__, cpu_dai->id);
+
+	switch (params_format(params)) {
+		case SNDRV_PCM_FORMAT_S32_LE:
+			slot_width = 32;
+			pr_info("%s: SNDRV_PCM_FORMAT_S32_LE  0x%x\n",
+				__func__, params_format(params));
+			break;
+		case SNDRV_PCM_FORMAT_S24_LE:
+			slot_width = 32;
+			pr_info("%s: SNDRV_PCM_FORMAT_S24_LE 0x%x\n",
+				__func__, params_format(params));
+			break;
+		case SNDRV_PCM_FORMAT_S16_LE:
+			slot_width = 16;
+			pr_info("%s: SNDRV_PCM_FORMAT_S16_LE 0x%x\n",
+				__func__, params_format(params));
+			break;
+		default:
+			pr_err("%s: invalid param format 0x%x\n",
+				__func__, params_format(params));
+			break;
+	}
 
 	if (cpu_dai->id < AFE_PORT_ID_TDM_PORT_RANGE_START) {
 		pr_err("%s: dai id 0x%x not supported\n",
@@ -4768,18 +5115,12 @@ static int sdm845_tdm_snd_startup(struct snd_pcm_substream *substream)
 	struct msm_asoc_mach_data *pdata = snd_soc_card_get_drvdata(card);
 	struct msm_pinctrl_info *pinctrl_info = &pdata->pinctrl_info;
 
-	/* currently only supporting TDM_RX_0/TDM_RX_1 and TDM_TX_0 */
-	if ((cpu_dai->id == AFE_PORT_ID_QUATERNARY_TDM_RX) ||
-		(cpu_dai->id == AFE_PORT_ID_QUATERNARY_TDM_TX) ||
-		(cpu_dai->id == AFE_PORT_ID_QUATERNARY_TDM_RX_1)) {
-		if (atomic_read(&pinctrl_ref_count) == 0) {
-			ret = msm_set_pinctrl(pinctrl_info, STATE_TDM_ACTIVE);
-			if (ret)
-				pr_err("%s: TDM TLMM pinctrl set failed with %d\n",
-					__func__, ret);
-		}
-		atomic_inc(&pinctrl_ref_count);
-	}
+	pr_debug("%s enter cpu_dai->id:%d\n", __func__, cpu_dai->id);
+	if (cpu_dai->id == AFE_PORT_ID_TERTIARY_TDM_RX)
+		ret = msm_set_pinctrl(pinctrl_info, STATE_TDM_ACTIVE);
+	if (ret)
+		pr_err("%s: TDM TLMM pinctrl set failed with %d\n",
+			__func__, ret);
 
 	return ret;
 }
@@ -4793,18 +5134,12 @@ static void sdm845_tdm_snd_shutdown(struct snd_pcm_substream *substream)
 	struct msm_asoc_mach_data *pdata = snd_soc_card_get_drvdata(card);
 	struct msm_pinctrl_info *pinctrl_info = &pdata->pinctrl_info;
 
-	/* currently only supporting TDM_RX_0/TDM_RX_1 and TDM_TX_0 */
-	if ((cpu_dai->id == AFE_PORT_ID_QUATERNARY_TDM_RX) ||
-		(cpu_dai->id == AFE_PORT_ID_QUATERNARY_TDM_TX) ||
-		(cpu_dai->id == AFE_PORT_ID_QUATERNARY_TDM_RX_1)) {
-		atomic_dec(&pinctrl_ref_count);
-		if (atomic_read(&pinctrl_ref_count) == 0) {
-			ret = msm_set_pinctrl(pinctrl_info, STATE_DISABLE);
-			if (ret)
-				pr_err("%s: TDM TLMM pinctrl set failed with %d\n",
-					__func__, ret);
-		}
-	}
+	pr_debug("%s enter cpu_dai->id:%d\n", __func__, cpu_dai->id);
+	if (cpu_dai->id == AFE_PORT_ID_TERTIARY_TDM_RX)
+		ret = msm_set_pinctrl(pinctrl_info, STATE_TDM_DISABLE);
+	if (ret)
+		pr_err("%s: TDM TLMM pinctrl set failed with %d\n",
+			__func__, ret);
 }
 
 static struct snd_soc_ops sdm845_tdm_be_ops = {
@@ -4883,9 +5218,15 @@ static int msm_mi2s_snd_startup(struct snd_pcm_substream *substream)
 			goto clean_up;
 		}
 
+		if (index == TERT_MI2S) {
+			ret_pinctrl = msm_set_pinctrl(pinctrl_info, STATE_TERT_MI2S_ACTIVE);
+			if (ret_pinctrl)
+				pr_err("%s: MI2S TLMM pinctrl set failed with %d\n",
+					__func__, ret_pinctrl);
+		}
+
 		if (index == QUAT_MI2S) {
-			ret_pinctrl = msm_set_pinctrl(pinctrl_info,
-						      STATE_MI2S_ACTIVE);
+			ret_pinctrl = msm_set_pinctrl(pinctrl_info, STATE_QUAT_MI2S_ACTIVE);
 			if (ret_pinctrl)
 				pr_err("%s: MI2S TLMM pinctrl set failed with %d\n",
 					__func__, ret_pinctrl);
@@ -4934,9 +5275,15 @@ static void msm_mi2s_snd_shutdown(struct snd_pcm_substream *substream)
 		if (ret < 0)
 			pr_err("%s:clock disable failed for MI2S (%d); ret=%d\n",
 				__func__, index, ret);
+		if (index == TERT_MI2S) {
+			ret_pinctrl = msm_set_pinctrl(pinctrl_info, STATE_TERT_MI2S_DISABLE);
+			if (ret_pinctrl)
+				pr_err("%s: MI2S TLMM pinctrl set failed with %d\n",
+					__func__, ret_pinctrl);
+		}
+
 		if (index == QUAT_MI2S) {
-			ret_pinctrl = msm_set_pinctrl(pinctrl_info,
-						      STATE_DISABLE);
+			ret_pinctrl = msm_set_pinctrl(pinctrl_info, STATE_QUAT_MI2S_DISABLE);
 			if (ret_pinctrl)
 				pr_err("%s: MI2S TLMM pinctrl set failed with %d\n",
 					__func__, ret_pinctrl);
@@ -5544,6 +5891,18 @@ static struct snd_soc_dai_link msm_common_misc_fe_dai_links[] = {
 		.id = MSM_FRONTEND_DAI_MULTIMEDIA22,
 		SND_SOC_DAILINK_REG(multimedia22),
 	},
+	{
+		.name = "Compress Capture",
+		.stream_name = "Compress9",
+		SND_SOC_DAILINK_REG(compress_capture),
+		.dynamic = 1,
+		.dpcm_capture = 1,
+		.trigger = {SND_SOC_DPCM_TRIGGER_POST,
+				SND_SOC_DPCM_TRIGGER_POST},
+		.ignore_suspend = 1,
+		.ignore_pmdown_time = 1,
+		.id = MSM_FRONTEND_DAI_MULTIMEDIA17,
+	},
 };
 
 static struct snd_soc_dai_link msm_common_be_dai_links[] = {
@@ -5613,27 +5972,6 @@ static struct snd_soc_dai_link msm_common_be_dai_links[] = {
 		.be_hw_params_fixup = msm_be_hw_params_fixup,
 		.ignore_suspend = 1,
 		SND_SOC_DAILINK_REG(voice2_playback_tx),
-	},
-	/* Proxy Tx BACK END DAI Link */
-	{
-		.name = LPASS_BE_PROXY_TX,
-		.stream_name = "Proxy Capture",
-		.no_pcm = 1,
-		.dpcm_capture = 1,
-		.id = MSM_BACKEND_DAI_PROXY_TX,
-		.ignore_suspend = 1,
-		SND_SOC_DAILINK_REG(proxy_tx),
-	},
-	/* Proxy Rx BACK END DAI Link */
-	{
-		.name = LPASS_BE_PROXY_RX,
-		.stream_name = "Proxy Playback",
-		.no_pcm = 1,
-		.dpcm_playback = 1,
-		.id = MSM_BACKEND_DAI_PROXY_RX,
-		.ignore_pmdown_time = 1,
-		.ignore_suspend = 1,
-		SND_SOC_DAILINK_REG(proxy_rx),
 	},
 	{
 		.name = LPASS_BE_USB_AUDIO_RX,
@@ -5710,7 +6048,7 @@ static struct snd_soc_dai_link msm_common_be_dai_links[] = {
 		.no_pcm = 1,
 		.dpcm_playback = 1,
 		.id = MSM_BACKEND_DAI_TERT_TDM_RX_0,
-		.be_hw_params_fixup = msm_be_hw_params_fixup,
+		.be_hw_params_fixup = msm_tdm_be_hw_params_fixup,
 		.ops = &sdm845_tdm_be_ops,
 		.ignore_suspend = 1,
 		SND_SOC_DAILINK_REG(tert_tdm_rx_0),
@@ -5732,7 +6070,7 @@ static struct snd_soc_dai_link msm_common_be_dai_links[] = {
 		.no_pcm = 1,
 		.dpcm_playback = 1,
 		.id = MSM_BACKEND_DAI_QUAT_TDM_RX_0,
-		.be_hw_params_fixup = msm_tdm_be_hw_params_fixup,
+		.be_hw_params_fixup = msm_be_hw_params_fixup,
 		.ops = &sdm845_tdm_be_ops,
 		.ignore_suspend = 1,
 		SND_SOC_DAILINK_REG(quat_tdm_rx_0),
@@ -5747,17 +6085,6 @@ static struct snd_soc_dai_link msm_common_be_dai_links[] = {
 		.ops = &sdm845_tdm_be_ops,
 		.ignore_suspend = 1,
 		SND_SOC_DAILINK_REG(quat_tdm_tx_0),
-	},
-	{
-		.name = LPASS_BE_QUAT_TDM_RX_1,
-		.stream_name = "Quaternary TDM1 Playback",
-		.no_pcm = 1,
-		.dpcm_playback = 1,
-		.id = MSM_BACKEND_DAI_QUAT_TDM_RX_1,
-		.be_hw_params_fixup = msm_tdm_be_hw_params_fixup,
-		.ops = &sdm845_tdm_be_ops,
-		.ignore_suspend = 1,
-		SND_SOC_DAILINK_REG(quat_tdm_rx_1),
 	},
 };
 
@@ -6018,18 +6345,6 @@ static struct snd_soc_dai_link msm_mi2s_be_dai_links[] = {
 		SND_SOC_DAILINK_REG(sec_mi2s_tx),
 	},
 	{
-		.name = LPASS_BE_TERT_MI2S_RX,
-		.stream_name = "Tertiary MI2S Playback",
-		.no_pcm = 1,
-		.dpcm_playback = 1,
-		.id = MSM_BACKEND_DAI_TERTIARY_MI2S_RX,
-		.be_hw_params_fixup = msm_be_hw_params_fixup,
-		.ops = &msm_mi2s_be_ops,
-		.ignore_suspend = 1,
-		.ignore_pmdown_time = 1,
-		SND_SOC_DAILINK_REG(tert_mi2s_rx),
-	},
-	{
 		.name = LPASS_BE_TERT_MI2S_TX,
 		.stream_name = "Tertiary MI2S Capture",
 		.no_pcm = 1,
@@ -6039,29 +6354,6 @@ static struct snd_soc_dai_link msm_mi2s_be_dai_links[] = {
 		.ops = &msm_mi2s_be_ops,
 		.ignore_suspend = 1,
 		SND_SOC_DAILINK_REG(tert_mi2s_tx),
-	},
-	{
-		.name = LPASS_BE_QUAT_MI2S_RX,
-		.stream_name = "Quaternary MI2S Playback",
-		.no_pcm = 1,
-		.dpcm_playback = 1,
-		.id = MSM_BACKEND_DAI_QUATERNARY_MI2S_RX,
-		.be_hw_params_fixup = msm_be_hw_params_fixup,
-		.ops = &msm_mi2s_be_ops,
-		.ignore_suspend = 1,
-		.ignore_pmdown_time = 1,
-		SND_SOC_DAILINK_REG(quat_mi2s_rx),
-	},
-	{
-		.name = LPASS_BE_QUAT_MI2S_TX,
-		.stream_name = "Quaternary MI2S Capture",
-		.no_pcm = 1,
-		.dpcm_capture = 1,
-		.id = MSM_BACKEND_DAI_QUATERNARY_MI2S_TX,
-		.be_hw_params_fixup = msm_be_hw_params_fixup,
-		.ops = &msm_mi2s_be_ops,
-		.ignore_suspend = 1,
-		SND_SOC_DAILINK_REG(quat_mi2s_tx),
 	},
 };
 
@@ -6160,6 +6452,73 @@ static struct snd_soc_dai_link msm_auxpcm_be_dai_links[] = {
 	},
 };
 
+
+
+/* Removed dummy dai. because of joan crash issue */
+
+static struct snd_soc_dai_link msm_lge_dai_links[] = {
+	/* DUMMY DAI Link 82 */
+	{
+		.name = LPASS_BE_TERT_MI2S_RX,
+		.stream_name = "Tertiary MI2S Playback",
+		SND_SOC_DAILINK_REG(lge_tert_mi2s_rx),
+		.no_pcm = 1,
+		.dpcm_playback = 1,
+		.id = MSM_BACKEND_DAI_TERTIARY_MI2S_RX,
+		.be_hw_params_fixup = msm_be_hw_params_fixup,
+		.ops = &msm_mi2s_be_ops,
+		.ignore_suspend = 1,
+		.ignore_pmdown_time = 1,
+	},
+	{
+		.name = LPASS_BE_QUAT_MI2S_RX,
+		.stream_name = "Quaternary MI2S Playback",
+		SND_SOC_DAILINK_REG(lge_quat_mi2s_rx),
+		.no_pcm = 1,
+		.dpcm_playback = 1,
+		.id = MSM_BACKEND_DAI_QUATERNARY_MI2S_RX,
+		.be_hw_params_fixup = msm_be_hw_params_fixup,
+		.ops = &msm_mi2s_be_ops,
+		.ignore_suspend = 1,
+		.ignore_pmdown_time = 1,
+	},
+	{
+		.name = LPASS_BE_QUAT_MI2S_TX,
+		.stream_name = "Quaternary MI2S Capture",
+		SND_SOC_DAILINK_REG(lge_quat_mi2s_tx),
+		.dpcm_capture = 1,
+		.id = MSM_BACKEND_DAI_QUATERNARY_MI2S_TX,
+		.be_hw_params_fixup = msm_be_hw_params_fixup,
+		.ops = &msm_mi2s_be_ops,
+		.no_host_mode = SND_SOC_DAI_LINK_NO_HOST,
+		.ignore_suspend = 1,
+	},
+	{
+		.name = "Dual Audio",
+		.stream_name = "Dual audio",
+		SND_SOC_DAILINK_REG(lge_dual_audio),
+		.dynamic = 1,
+		.dpcm_playback = 1,
+		.dpcm_capture = 1,
+		.trigger = {SND_SOC_DPCM_TRIGGER_POST,
+			SND_SOC_DPCM_TRIGGER_POST},
+		.ignore_suspend = 1,
+		/* this dainlink has playback support */
+		.ignore_pmdown_time = 1,
+		.id = MSM_FRONTEND_DAI_MULTIMEDIA2,
+	},
+	{
+		.name = "Quaternary_MI2S_RX Hostless Playback",
+		.stream_name = "Quaternary_MI2S_RX Hostless",
+		SND_SOC_DAILINK_REG(lge_quat_mi2s_rx_hostless),
+		.dynamic = 1,
+		.dpcm_playback = 1,
+		.trigger = {SND_SOC_DPCM_TRIGGER_POST,
+			    SND_SOC_DPCM_TRIGGER_POST},
+		.no_host_mode = SND_SOC_DAI_LINK_NO_HOST,
+	},
+};
+
 static struct snd_soc_dai_link msm_tavil_snd_card_dai_links[
 			 ARRAY_SIZE(msm_common_dai_links) +
 			 ARRAY_SIZE(msm_tavil_fe_dai_links) +
@@ -6171,6 +6530,7 @@ static struct snd_soc_dai_link msm_tavil_snd_card_dai_links[
 			 ARRAY_SIZE(ext_disp_be_dai_link) +
 #endif
 			 ARRAY_SIZE(msm_mi2s_be_dai_links) +
+			 ARRAY_SIZE(msm_lge_dai_links) +
 			 ARRAY_SIZE(msm_auxpcm_be_dai_links)];
 
 static int msm_snd_card_tavil_late_probe(struct snd_soc_card *card)
@@ -6286,7 +6646,6 @@ static int msm_populate_dai_link_component_of_node(
 				dai_link[i].cpus->dai_name = NULL;
 			}
 		}
-
 		/* populate codec_of_node for snd card dai links */
 		if (dai_link[i].num_codecs > 0) {
 			for (j = 0; j < dai_link[i].num_codecs; j++) {
@@ -6529,6 +6888,7 @@ static struct snd_soc_card *populate_snd_card_dailinks(struct device *dev)
 		return NULL;
 	}
 
+
 	if (!strcmp(match->data, "tavil_codec")) {
 		card = &snd_soc_card_tavil_msm;
 		len_1 = ARRAY_SIZE(msm_common_dai_links);
@@ -6607,6 +6967,14 @@ static struct snd_soc_card *populate_snd_card_dailinks(struct device *dev)
 	if (card) {
 		card->dai_link = dailink;
 		card->num_links = total_links;
+	}
+
+	if(card && !strcmp(match->data, "tavil_codec"))
+	{
+		memcpy(msm_tavil_snd_card_dai_links + total_links,
+			   msm_lge_dai_links, sizeof(msm_lge_dai_links));
+		card->num_links += ARRAY_SIZE(msm_lge_dai_links);
+		pr_err("%s tavil codec : total qct+lge dai link num is %d\n", __func__, card->num_links);
 	}
 
 	return card;
@@ -6830,6 +7198,23 @@ static int msm_audio_ssr_register(struct device *dev)
 	return ret;
 }
 
+/*
+ * LGE: boards with a 3rd party speaker amp have no WSA881x, but the links carry the WSA codec
+ * DAIs after the tavil one; drop them or the card waits forever for wsa-codec.N.
+ */
+static void msm_drop_wsa_codecs(struct snd_soc_card *card)
+{
+	int i, j;
+
+	for (i = 0; i < card->num_links; i++)
+		for (j = card->dai_link[i].num_codecs - 1; j > 0; j--)
+			if (card->dai_link[i].codecs[j].name &&
+			    !strncmp(card->dai_link[i].codecs[j].name, "wsa-codec.", 10))
+				card->dai_link[i].num_codecs = j;
+			else
+				break;	/* only trailing WSA codecs */
+}
+
 static int msm_asoc_machine_probe(struct platform_device *pdev)
 {
 	struct snd_soc_card *card;
@@ -6901,6 +7286,16 @@ static int msm_asoc_machine_probe(struct platform_device *pdev)
 		goto err;
 	}
 
+#if 1 //
+		ret = of_property_read_u32(pdev->dev.of_node,
+					"lge,ras-spk-amp", &use_ras_spkr_amp);
+		if(use_ras_spkr_amp == 1) {
+			dev_err(&pdev->dev, "RAS spk\n");
+		} else {
+			dev_err(&pdev->dev, "Not RAS spk\n");
+		}
+#endif
+
 	ret = msm_populate_dai_link_component_of_node(card);
 	if (ret) {
 		ret = -EPROBE_DEFER;
@@ -6916,6 +7311,66 @@ static int msm_asoc_machine_probe(struct platform_device *pdev)
 			__func__, pdev->dev.of_node->full_name, ret);
 		pdata->wsa_max_devs = 0;
 	}
+
+
+	if(of_property_read_bool(pdev->dev.of_node, "lna-supply")){
+		lna_regulator = devm_regulator_get(&pdev->dev, "lna");
+		if (IS_ERR(lna_regulator)) {
+			ret = PTR_ERR(lna_regulator);
+			pr_err("%s Failed to request lna_regulator: %d\n", __func__, ret);
+		} else {
+			pr_info("%s loading lna_regulator\n", __func__);
+			lna_regulator_enabled = false;
+			lna_spdt_regulator_ctrl = false;
+		}
+	}
+
+	if(of_property_read_bool(pdev->dev.of_node, "spdt-supply")){
+		spdt_regulator = devm_regulator_get(&pdev->dev, "spdt");
+		if (IS_ERR(spdt_regulator)) {
+			ret = PTR_ERR(spdt_regulator);
+			pr_err("%s Failed to request spdt_regulator: %d\n", __func__, ret);
+		} else {
+			pr_info("%s loading spdt_regulator\n", __func__);
+			lna_spdt_regulator_ctrl = true;
+		}
+	}
+
+	fmradio_lna_en_gpio = of_get_named_gpio(pdev->dev.of_node,"lge,fmradio-lna-enable-gpio",0);
+	if (fmradio_lna_en_gpio  < 0) {
+		pr_err("%s lge,fmradio-lna-enable-gpio not provided in device tree",__func__);
+	} else {
+		pr_info("%s loading fmradio_lna_en_gpio:%d\n", __func__, fmradio_lna_en_gpio);
+		ret = gpio_request(fmradio_lna_en_gpio, "fm_lna_gpio_en");
+		if (ret) {
+			pr_err("%s unable to request gpio %d (%d)\n",__func__,
+						 fmradio_lna_en_gpio, ret);
+		}
+		gpio_direction_output(fmradio_lna_en_gpio, 0);
+	}
+
+	fmradio_rf_ctrl_gpio = of_get_named_gpio(pdev->dev.of_node,"lge,fmradio-rf-ctrl-gpio",0);
+	if (fmradio_rf_ctrl_gpio  < 0) {
+		pr_err("%s lge,fmradio-rf-ctrl-gpio not provided in device tree",__func__);
+	} else {
+		pr_info("%s loading fmradio_rf_ctrl_gpio:%d\n", __func__, fmradio_rf_ctrl_gpio);
+		ret = gpio_request(fmradio_rf_ctrl_gpio, "fmradio_rf_ctrl_gpio");
+		if (ret) {
+			pr_err("%s unable to request gpio %d (%d)\n",__func__,
+							fmradio_rf_ctrl_gpio, ret);
+		}
+		gpio_direction_output(fmradio_rf_ctrl_gpio, 0);
+	}
+
+	ret = of_property_read_u32(pdev->dev.of_node,
+			"lge,3rd-spk-amp", &use_3rd_spkr_amp);
+
+	if(use_3rd_spkr_amp == 1) {
+		dev_info(&pdev->dev, "use 3rd party speaker amp, skip WSA init\n");
+		pdata->wsa_max_devs = 0;
+		msm_drop_wsa_codecs(card);
+	}
+
 
 	ret = devm_snd_soc_register_card(&pdev->dev, card);
 	if (ret == -EPROBE_DEFER) {
