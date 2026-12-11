@@ -4663,6 +4663,11 @@ int msm_comm_try_get_bufreqs(struct msm_vidc_inst *inst)
 			req.buffer_type == HAL_BUFFER_EXTRADATA_OUTPUT ||
 			req.buffer_type == HAL_BUFFER_EXTRADATA_OUTPUT2) {
 			curr_req->buffer_size = req.buffer_size;
+			/* userspace queues these as plane 0, which msm_vidc_qbuf() wants 4K aligned */
+			if (req.buffer_type == HAL_BUFFER_INPUT ||
+				req.buffer_type == HAL_BUFFER_OUTPUT ||
+				req.buffer_type == HAL_BUFFER_OUTPUT2)
+				curr_req->buffer_size = ALIGN(req.buffer_size, SZ_4K);
 			curr_req->buffer_region_size = req.buffer_region_size;
 			curr_req->contiguous = req.contiguous;
 			curr_req->buffer_alignment = req.buffer_alignment;
