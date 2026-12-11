@@ -6345,8 +6345,20 @@ static void sde_crtc_early_unregister(struct drm_crtc *crtc)
 	_sde_crtc_destroy_debugfs(crtc);
 }
 
+/*
+ * Legacy property set: update the current state without a commit, as on
+ * msm-4.9. The SDM845 libsdedrm sets the ROI this way after every commit;
+ * a 5.4 atomic set_property would cost a blocking commit (a frame) each.
+ */
+static int sde_crtc_set_property(struct drm_crtc *crtc,
+		struct drm_property *property, uint64_t val)
+{
+	return sde_crtc_atomic_set_property(crtc, crtc->state, property, val);
+}
+
 static const struct drm_crtc_funcs sde_crtc_funcs = {
 	.set_config = drm_atomic_helper_set_config,
+	.set_property = sde_crtc_set_property,
 	.destroy = sde_crtc_destroy,
 	.page_flip = drm_atomic_helper_page_flip,
 	.atomic_set_property = sde_crtc_atomic_set_property,

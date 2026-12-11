@@ -507,6 +507,60 @@ out:
 	return ret;
 }
 
+/*
+ * An atomic driver may keep a legacy ->set_property hook to update the
+ * current state in place, without a commit, as msm SDE did on msm-4.9
+ * (whose display HAL sets per-frame properties this way).
+ */
+static bool has_legacy_set_property(struct drm_mode_object *obj,
+				    struct drm_property *prop)
+{
+	switch (obj->type) {
+	case DRM_MODE_OBJECT_CONNECTOR:
+		/* DPMS keeps the atomic path (drm_atomic_connector_commit_dpms) */
+		return obj_to_connector(obj)->funcs->set_property &&
+			prop != prop->dev->mode_config.dpms_property;
+	case DRM_MODE_OBJECT_CRTC:
+		return obj_to_crtc(obj)->funcs->set_property;
+	case DRM_MODE_OBJECT_PLANE:
+		return obj_to_plane(obj)->funcs->set_property;
+	}
+	return false;
+}
+
+static int set_property_legacy_atomic(struct drm_mode_object *obj,
+				      struct drm_property *prop,
+				      uint64_t prop_value)
+{
+	struct drm_device *dev = prop->dev;
+	struct drm_mode_object *ref;
+	int ret = -EINVAL;
+
+	if (!drm_property_change_valid_get(prop, prop_value, &ref))
+		return -EINVAL;
+
+	/* the property's value lives in the state, not in obj->properties */
+	drm_modeset_lock_all(dev);
+	switch (obj->type) {
+	case DRM_MODE_OBJECT_CONNECTOR:
+		ret = obj_to_connector(obj)->funcs->set_property(
+				obj_to_connector(obj), prop, prop_value);
+		break;
+	case DRM_MODE_OBJECT_CRTC:
+		ret = obj_to_crtc(obj)->funcs->set_property(
+				obj_to_crtc(obj), prop, prop_value);
+		break;
+	case DRM_MODE_OBJECT_PLANE:
+		ret = obj_to_plane(obj)->funcs->set_property(
+				obj_to_plane(obj), prop, prop_value);
+		break;
+	}
+	drm_property_change_valid_put(prop, ref);
+	drm_modeset_unlock_all(dev);
+
+	return ret;
+}
+
 int drm_mode_obj_set_property_ioctl(struct drm_device *dev, void *data,
 				    struct drm_file *file_priv)
 {
@@ -529,7 +583,10 @@ int drm_mode_obj_set_property_ioctl(struct drm_device *dev, void *data,
 	if (!property)
 		goto out_unref;
 
-	if (drm_drv_uses_atomic_modeset(property->dev))
+	if (drm_drv_uses_atomic_modeset(property->dev) &&
+	    has_legacy_set_property(arg_obj, property))
+		ret = set_property_legacy_atomic(arg_obj, property, arg->value);
+	else if (drm_drv_uses_atomic_modeset(property->dev))
 		ret = set_property_atomic(arg_obj, file_priv, property, arg->value);
 	else
 		ret = set_property_legacy(arg_obj, property, arg->value);

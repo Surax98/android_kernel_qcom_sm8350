@@ -2354,8 +2354,17 @@ static int sde_connector_fill_modes(struct drm_connector *connector,
 	return mode_count;
 }
 
+/* Legacy property set: see sde_crtc_set_property() */
+static int sde_connector_set_property(struct drm_connector *connector,
+		struct drm_property *property, uint64_t val)
+{
+	return sde_connector_atomic_set_property(connector, connector->state,
+			property, val);
+}
+
 static const struct drm_connector_funcs sde_connector_ops = {
 	.reset =                  sde_connector_atomic_reset,
+	.set_property =           sde_connector_set_property,
 	.detect =                 sde_connector_detect,
 	.destroy =                sde_connector_destroy,
 	.fill_modes =             sde_connector_fill_modes,
