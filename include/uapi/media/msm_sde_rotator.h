@@ -9,6 +9,19 @@
 #ifndef __KERNEL__
 #include <vidc/media/msm_vidc_utils.h>
 #endif
+/* kernel builds (display rotator) don't see the vidc header; same fourccs */
+#ifndef V4L2_PIX_FMT_RGBA8888_UBWC
+#define V4L2_PIX_FMT_RGBA8888_UBWC	v4l2_fourcc('Q', 'R', 'G', 'B')
+#endif
+#ifndef V4L2_PIX_FMT_NV12_UBWC
+#define V4L2_PIX_FMT_NV12_UBWC		v4l2_fourcc('Q', '1', '2', '8')
+#endif
+#ifndef V4L2_PIX_FMT_NV12_TP10_UBWC
+#define V4L2_PIX_FMT_NV12_TP10_UBWC	v4l2_fourcc('Q', '1', '2', 'A')
+#endif
+#ifndef V4L2_PIX_FMT_NV12_P010_UBWC
+#define V4L2_PIX_FMT_NV12_P010_UBWC	v4l2_fourcc('Q', '1', '2', 'B')
+#endif
 
 /* SDE formats: in msm-4.9/4.19's linux/videodev2.h, not in 5.4's */
 #ifndef V4L2_PIX_FMT_SDE_ABGR_8888
