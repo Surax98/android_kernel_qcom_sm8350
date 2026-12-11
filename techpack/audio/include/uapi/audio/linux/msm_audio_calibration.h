@@ -126,7 +126,13 @@ enum {
 #define TOPOLOGY_SPECIFIC_CHANNEL_INFO
 #define MSM_SPKR_PROT_SPV3
 #define MSM_SPKR_PROT_SPV4
+/*
+ * MSM_AUDIO_CAL_NO_CMA_MEM (config/sdm845autoconf.h): the SDM845 vendor ACDB loader uses the
+ * msm-4.9 layout of struct audio_cal_data (no cma_mem); with it every cal ioctl is too small.
+ */
+#ifndef MSM_AUDIO_CAL_NO_CMA_MEM
 #define MSM_CMA_MEM_ALLOC
+#endif
 
 enum {
 	VERSION_0_0,

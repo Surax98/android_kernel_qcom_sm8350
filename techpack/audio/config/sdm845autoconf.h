@@ -44,3 +44,5 @@
 #define CONFIG_SND_SOC_LGE_ESS_DIGITAL_FILTER 1
 /* LGE judyln TFA9872 speaker amp (from LG sdm845auto.conf) */
 #define CONFIG_SND_SOC_TFA9872 1
+/* vendor ACDB loader ABI: msm-4.9 struct audio_cal_data (see msm_audio_calibration.h) */
+#define MSM_AUDIO_CAL_NO_CMA_MEM 1
