@@ -5543,8 +5543,15 @@ static int _sde_crtc_get_output_fence(struct drm_crtc *crtc,
 	 * Hwcomposer now queries the fences using the commit list in atomic
 	 * commit ioctl. The offset should be set to next timeline
 	 * which will be incremented during the prepare commit phase
+	 *
+	 * Not for cmd mode with the msm-4.9 era SDM845 HAL: it hands this
+	 * fence to SurfaceFlinger for the buffers *replaced* by this commit,
+	 * which the h/w finished reading at the previous PP_DONE. msm-4.9
+	 * used offset 0 here; the extra commit held every buffer one more
+	 * frame and made the GPU wait on the display (buffer stuffing).
 	 */
-	offset++;
+	if (is_vid)
+		offset++;
 
 	return sde_fence_create(sde_crtc->output_fence, val, offset);
 }
