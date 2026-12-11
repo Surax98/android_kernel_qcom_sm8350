@@ -502,7 +502,7 @@ int cam_context_deinit(struct cam_context *ctx)
 
 void cam_context_putref(struct cam_context *ctx)
 {
-	if (atomic_read(&(ctx->refcount.refcount)))
+	if (kref_read(&ctx->refcount))
 		kref_put(&ctx->refcount, cam_node_put_ctxt_to_free_list);
 	else
 		WARN(1, "ctx %s %d state %d devhdl %X\n", ctx->dev_name,
@@ -510,19 +510,19 @@ void cam_context_putref(struct cam_context *ctx)
 
 	CAM_DBG(CAM_CORE,
 		"ctx device hdl %ld, ref count %d, dev_name %s",
-		ctx->dev_hdl, atomic_read(&(ctx->refcount.refcount)),
+		ctx->dev_hdl, kref_read(&ctx->refcount),
 		ctx->dev_name);
 }
 /* LGE_CHANGE, CST, put back all ref for ctx */
 void cam_context_put_allref(struct cam_context *ctx)
 {
-    while (atomic_read(&(ctx->refcount.refcount)) != 0) {
+    while (kref_read(&ctx->refcount) != 0) {
         cam_context_putref(ctx);
-        if ((atomic_read(&(ctx->refcount.refcount)) != 0))
+        if ((kref_read(&ctx->refcount) != 0))
             CAM_INFO(CAM_CORE,
                 "[%s] ctx device hdl %d ctx_id %d ref still %d",
                 ctx->dev_name, ctx->dev_hdl, ctx->ctx_id,
-                 atomic_read(&(ctx->refcount.refcount)));
+                 kref_read(&ctx->refcount));
     }
 }
 void cam_context_getref(struct cam_context *ctx)
@@ -533,6 +533,6 @@ void cam_context_getref(struct cam_context *ctx)
 	}
 	CAM_DBG(CAM_CORE,
 		"ctx device hdl %ld, ref count %d, dev_name %s",
-		ctx->dev_hdl, atomic_read(&(ctx->refcount.refcount)),
+		ctx->dev_hdl, kref_read(&ctx->refcount),
 		ctx->dev_name);
 }

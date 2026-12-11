@@ -13,6 +13,7 @@
 #ifndef _CAM_CPAS_HW_H_
 #define _CAM_CPAS_HW_H_
 
+#include <linux/interconnect.h>
 #include "cam_cpas_api.h"
 #include "cam_cpas_hw_intf.h"
 #include "cam_common_util.h"
@@ -126,10 +127,14 @@ struct cam_cpas_client {
  * @name: Name of the bus client
  *
  */
+#define CAM_CPAS_MAX_BUS_CASES 8
+
 struct cam_cpas_bus_client {
 	int src;
 	int dst;
-	struct msm_bus_scale_pdata *pdata;
+	/* 5.4: interconnect path + per-level {ab, ib} in KBps from DT */
+	struct icc_path *icc_path;
+	uint32_t bw_KBps[CAM_CPAS_MAX_BUS_CASES][2];
 	uint32_t client_id;
 	int num_usecases;
 	int num_paths;

@@ -18,7 +18,7 @@
 #include "cam_packet_util.h"
 
 
-#include <soc/qcom/scm.h>
+#include <linux/qcom_scm.h>
 #include <cam_mem_mgr.h>
 
 #define SCM_SVC_CAMERASS 0x18
@@ -32,26 +32,21 @@ module_param(csiphy_dump, int, 0644);
 static int cam_csiphy_notify_secure_mode(struct csiphy_device *csiphy_dev,
 	bool protect, int32_t offset)
 {
-	struct scm_desc desc = {0};
-	int result = -1;
+	int result;
 
 	if (offset >= CSIPHY_MAX_INSTANCES)
 		return -EINVAL;
-	desc.arginfo = SCM_ARGS(2, SCM_VAL, SCM_VAL);
-	desc.args[0] = protect;
-	desc.args[1] = csiphy_dev->csiphy_cpas_cp_reg_mask[offset];
 
 	/*
-	 * If SECURE_SYSCALL_ID_2 is not supported
-	 * then fallback to SECURE_SYSCALL_ID
+	 * If SECURE_SYSCALL_ID_2 (lane mask) is not supported
+	 * then fallback to SECURE_SYSCALL_ID (phy index)
 	 */
-	result = scm_call2(SCM_SIP_FNID(SCM_SVC_CAMERASS, SECURE_SYSCALL_ID_2),
-		&desc);
+	result = qcom_scm_camera_protect_phy_lanes(protect,
+		csiphy_dev->csiphy_cpas_cp_reg_mask[offset]);
 	if (result == -EOPNOTSUPP) {
-		desc.args[1] = csiphy_dev->soc_info.index;
 		CAM_ERR(CAM_CSIPHY, "SCM CALL 7 not supported fallback to 6");
-		result = scm_call2(SCM_SIP_FNID(SCM_SVC_CAMERASS,
-						SECURE_SYSCALL_ID), &desc);
+		result = qcom_scm_camera_protect_all(protect,
+			csiphy_dev->soc_info.index);
 	}
 	if (result) {
 		CAM_ERR(CAM_CSIPHY, "scm call to hypervisor failed");

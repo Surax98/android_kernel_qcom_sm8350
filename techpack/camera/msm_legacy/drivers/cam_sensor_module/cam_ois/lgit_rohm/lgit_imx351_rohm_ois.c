@@ -282,7 +282,7 @@ static void msm_ois_read_work(struct work_struct *work)
 
 	// Read Hall data sequencelly (Timestamp -> Hall X & Y)
 	rc = ois_i2c_read_seq(OIS_HALL_SEQ_ADDR, buf, 6);
-	x_readout_time = y_readout_time  = arch_counter_get_cntvct();
+	x_readout_time = y_readout_time  = __arch_counter_get_cntvct();
 
 	x_shift = (int16_t)(((buf[2] & 0x0F) << 8) | (buf[3]));
 	y_shift = (int16_t)(((buf[4] & 0x0F) << 8) | (buf[5]));
@@ -1319,42 +1319,36 @@ int32_t ois_i2c_e2p_read(uint32_t e2p_addr, uint16_t *e2p_data, enum camera_sens
 
 int32_t load_bin(uint8_t *ois_bin, uint32_t filesize, char *filename)
 {
-	int fd1;
-	uint8_t fs_name_buf1[256];
-	uint32_t cur_fd_pos;
+	/* 5.4 has no sys_open()/set_fs() for in-kernel file reads */
+	char fs_name_buf1[256];
+	struct file *fp;
+	loff_t pos = 0;
 	int32_t rc = OIS_SUCCESS;
 
-	mm_segment_t old_fs = get_fs();
+	snprintf(fs_name_buf1, sizeof(fs_name_buf1),
+		"/vendor/lib/camera/fw/%s", filename);
 
-	set_fs(KERNEL_DS);
+	fp = filp_open(fs_name_buf1, O_RDONLY, 0);
+	if (IS_ERR(fp)) {
+		CAM_ERR(CAM_OIS, "File not exist (filename: %s)", fs_name_buf1);
+		return OIS_INIT_LOAD_BIN_ERROR;
+	}
 
-	sprintf(fs_name_buf1, "/vendor/lib/camera/fw/%s", filename);
-
-	fd1 = sys_open(fs_name_buf1, O_RDONLY, 0);
-	if (fd1 < 0) {
-		CAM_ERR(CAM_OIS,"File not exist (filename: %s)", fs_name_buf1);
+	if (i_size_read(file_inode(fp)) != filesize) {
+		CAM_ERR(CAM_OIS, "File size error");
 		rc = OIS_INIT_LOAD_BIN_ERROR;
 		goto END;
 	}
-
-	if ((unsigned)sys_lseek(fd1, (off_t)0, 2) != filesize) {
-		CAM_ERR(CAM_OIS,"File size error");
-		rc = OIS_INIT_LOAD_BIN_ERROR;
-		goto END;
-	}
-
-	cur_fd_pos = (unsigned)sys_lseek(fd1, (off_t)0, 0);
 
 	memset(ois_bin, 0x00, filesize);
 
-	if ((unsigned)sys_read(fd1, (char __user *)ois_bin, filesize) != filesize) {
-		CAM_ERR(CAM_OIS,"File read error");
+	if (kernel_read(fp, ois_bin, filesize, &pos) != filesize) {
+		CAM_ERR(CAM_OIS, "File read error");
 		rc = OIS_INIT_LOAD_BIN_ERROR;
 	}
 
 END:
-	sys_close(fd1);
-	set_fs(old_fs);
+	filp_close(fp, NULL);
 
 	return rc;
 }

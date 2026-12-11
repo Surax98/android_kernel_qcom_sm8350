@@ -1,5 +1,10 @@
 # SPDX-License-Identifier: GPL-2.0-only
 
+ifeq ($(CONFIG_ARCH_SDM845), y)
+# SDM845 runs the msm-4.9 CamX driver its camera blobs were built against
+obj-y += msm_legacy/
+else
+
 # auto-detect subdirs
 ifneq ($(CONFIG_ARCH_QTI_VM), y)
 ifeq ($(CONFIG_ARCH_KONA), y)
@@ -107,4 +112,5 @@ LINUXINCLUDE    += \
 obj-y += drivers/
 else
 $(info Target not found)
+endif
 endif

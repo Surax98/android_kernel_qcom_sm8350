@@ -11,6 +11,7 @@
  */
 
 #include <linux/of.h>
+#include <linux/clk/qcom.h>
 #include <linux/clk.h>
 #include <linux/slab.h>
 #include <linux/gpio.h>
@@ -398,7 +399,7 @@ int cam_soc_util_set_clk_flags(struct cam_hw_soc_info *soc_info,
 		return -EINVAL;
 	}
 
-	return clk_set_flags(soc_info->clk[clk_index], flags);
+	return qcom_clk_set_flags(soc_info->clk[clk_index], flags);
 }
 
 /**

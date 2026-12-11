@@ -13,7 +13,8 @@
 #include <linux/device.h>
 #include <linux/platform_device.h>
 #include <linux/of.h>
-#include <linux/msm-bus.h>
+#include <linux/interconnect.h>
+#include <linux/math64.h>
 #include <linux/pm_opp.h>
 #include <linux/slab.h>
 #include <linux/module.h>
@@ -59,6 +60,23 @@ int cam_cpas_util_reg_update(struct cam_hw_info *cpas_hw,
 	return 0;
 }
 
+/*
+ * 5.4 has no msm-bus: bus clients are interconnect paths. DT per client node
+ * (as tama-5.4 sdm845-camera.dtsi): interconnects = <&src_noc SRC &dst_noc DST>,
+ * interconnect-names, bus-num-cases, bus-bw-KBps = <ab ib>... and bus-dyn-vote
+ * for clients voted with explicit ab/ib (AXI ports).
+ */
+static int cam_cpas_util_icc_set_bw(struct cam_cpas_bus_client *bus_client,
+	uint32_t ab_KBps, uint32_t ib_KBps)
+{
+	int rc = icc_set_bw(bus_client->icc_path, ab_KBps, ib_KBps);
+
+	if (rc)
+		CAM_ERR(CAM_CPAS, "Bus client [%s] icc_set_bw(%u, %u) failed %d",
+			bus_client->name, ab_KBps, ib_KBps, rc);
+	return rc;
+}
+
 static int cam_cpas_util_vote_bus_client_level(
 	struct cam_cpas_bus_client *bus_client, unsigned int level)
 {
@@ -79,7 +97,8 @@ static int cam_cpas_util_vote_bus_client_level(
 
 	CAM_DBG(CAM_CPAS, "Bus client=[%d][%s] index[%d]",
 		bus_client->client_id, bus_client->name, level);
-	msm_bus_scale_client_update_request(bus_client->client_id, level);
+	cam_cpas_util_icc_set_bw(bus_client, bus_client->bw_KBps[level][0],
+		bus_client->bw_KBps[level][1]);
 	bus_client->curr_vote_level = level;
 
 	return 0;
@@ -89,9 +108,6 @@ static int cam_cpas_util_vote_bus_client_bw(
 	struct cam_cpas_bus_client *bus_client, uint64_t ab, uint64_t ib,
 	bool camnoc_bw)
 {
-	struct msm_bus_paths *path;
-	struct msm_bus_scale_pdata *pdata;
-	int idx = 0;
 	uint64_t min_camnoc_ib_bw = CAM_CPAS_AXI_MIN_CAMNOC_IB_BW;
 
 	if (cam_min_camnoc_ib_bw > 0)
@@ -105,28 +121,11 @@ static int cam_cpas_util_vote_bus_client_bw(
 		return -EINVAL;
 	}
 
-	if ((bus_client->num_usecases != 2) ||
-		(bus_client->num_paths != 1) ||
-		(bus_client->dyn_vote != true)) {
-		CAM_ERR(CAM_CPAS, "dynamic update not allowed %d %d %d",
-			bus_client->num_usecases, bus_client->num_paths,
-			bus_client->dyn_vote);
+	if (bus_client->dyn_vote != true) {
+		CAM_ERR(CAM_CPAS, "dynamic update not allowed [%s]",
+			bus_client->name);
 		return -EINVAL;
 	}
-
-	mutex_lock(&bus_client->lock);
-
-	if (bus_client->curr_vote_level > 1) {
-		CAM_ERR(CAM_CPAS, "curr_vote_level %d cannot be greater than 1",
-			bus_client->curr_vote_level);
-		mutex_unlock(&bus_client->lock);
-		return -EINVAL;
-	}
-
-	idx = bus_client->curr_vote_level;
-	idx = 1 - idx;
-	bus_client->curr_vote_level = idx;
-	mutex_unlock(&bus_client->lock);
 
 	if (camnoc_bw == true) {
 		if ((ab > 0) && (ab < CAM_CPAS_AXI_MIN_CAMNOC_AB_BW))
@@ -142,80 +141,93 @@ static int cam_cpas_util_vote_bus_client_bw(
 			ib = CAM_CPAS_AXI_MIN_MNOC_IB_BW;
 	}
 
-	pdata = bus_client->pdata;
-	path = &(pdata->usecase[idx]);
-	path->vectors[0].ab = ab;
-	path->vectors[0].ib = ib;
+	CAM_DBG(CAM_CPAS, "Bus client=[%d][%s] :ab[%llu] ib[%llu]",
+		bus_client->client_id, bus_client->name, ab, ib);
 
-	CAM_DBG(CAM_CPAS, "Bus client=[%d][%s] :ab[%llu] ib[%llu], index[%d]",
-		bus_client->client_id, bus_client->name, ab, ib, idx);
-	msm_bus_scale_client_update_request(bus_client->client_id, idx);
-
-	return 0;
+	/* ab/ib are bytes/s here, interconnect votes are KBps */
+	return cam_cpas_util_icc_set_bw(bus_client,
+		(uint32_t)min_t(uint64_t, div_u64(ab, 1000), U32_MAX),
+		(uint32_t)min_t(uint64_t, div_u64(ib, 1000), U32_MAX));
 }
 
 static int cam_cpas_util_register_bus_client(
 	struct cam_hw_soc_info *soc_info, struct device_node *dev_node,
 	struct cam_cpas_bus_client *bus_client)
 {
-	struct msm_bus_scale_pdata *pdata = NULL;
-	uint32_t client_id;
-	int rc;
+	struct of_phandle_args src_args = {0}, dst_args = {0};
+	uint32_t num_cases = 0;
+	int rc, i;
 
-	pdata = msm_bus_pdata_from_node(soc_info->pdev,
-		dev_node);
-	if (!pdata) {
-		CAM_ERR(CAM_CPAS, "failed get_pdata");
+	rc = of_property_read_string(dev_node, "interconnect-names",
+		&bus_client->name);
+	if (rc) {
+		CAM_ERR(CAM_CPAS, "%pOFn: no interconnect-names", dev_node);
+		return rc;
+	}
+
+	rc = of_parse_phandle_with_args(dev_node, "interconnects",
+		"#interconnect-cells", 0, &src_args);
+	if (!rc) {
+		of_node_put(src_args.np);
+		rc = of_parse_phandle_with_args(dev_node, "interconnects",
+			"#interconnect-cells", 1, &dst_args);
+		of_node_put(dst_args.np);
+	}
+	if (rc || src_args.args_count != 1 || dst_args.args_count != 1) {
+		CAM_ERR(CAM_CPAS, "[%s] invalid interconnects %d",
+			bus_client->name, rc);
 		return -EINVAL;
 	}
 
-	if ((pdata->num_usecases == 0) ||
-		(pdata->usecase[0].num_paths == 0)) {
-		CAM_ERR(CAM_CPAS, "usecase=%d", pdata->num_usecases);
-		rc = -EINVAL;
-		goto error;
+	rc = of_property_read_u32(dev_node, "bus-num-cases", &num_cases);
+	if (rc || !num_cases || num_cases > CAM_CPAS_MAX_BUS_CASES) {
+		CAM_ERR(CAM_CPAS, "[%s] invalid bus-num-cases %u",
+			bus_client->name, num_cases);
+		return -EINVAL;
 	}
 
-	client_id = msm_bus_scale_register_client(pdata);
-	if (!client_id) {
-		CAM_ERR(CAM_CPAS, "failed in register ahb bus client");
-		rc = -EINVAL;
-		goto error;
+	for (i = 0; i < num_cases; i++) {
+		rc = of_property_read_u32_index(dev_node, "bus-bw-KBps",
+			2 * i, &bus_client->bw_KBps[i][0]);
+		rc |= of_property_read_u32_index(dev_node, "bus-bw-KBps",
+			2 * i + 1, &bus_client->bw_KBps[i][1]);
+		if (rc) {
+			CAM_ERR(CAM_CPAS, "[%s] bus-bw-KBps needs %u pairs",
+				bus_client->name, num_cases);
+			return -EINVAL;
+		}
 	}
 
 	bus_client->dyn_vote = of_property_read_bool(dev_node,
-		"qcom,msm-bus-vector-dyn-vote");
+		"bus-dyn-vote");
 
-	if (bus_client->dyn_vote && (pdata->num_usecases != 2)) {
-		CAM_ERR(CAM_CPAS, "Excess or less vectors %d",
-			pdata->num_usecases);
-		rc = -EINVAL;
-		goto fail_unregister_client;
+	bus_client->icc_path = icc_get(&soc_info->pdev->dev,
+		src_args.args[0], dst_args.args[0]);
+	if (IS_ERR_OR_NULL(bus_client->icc_path)) {
+		CAM_ERR(CAM_CPAS, "[%s] icc_get(%u, %u) failed %ld",
+			bus_client->name, src_args.args[0], dst_args.args[0],
+			PTR_ERR(bus_client->icc_path));
+		bus_client->icc_path = NULL;
+		return -EINVAL;
 	}
 
-	msm_bus_scale_client_update_request(client_id, 0);
-
-	bus_client->src = pdata->usecase[0].vectors[0].src;
-	bus_client->dst = pdata->usecase[0].vectors[0].dst;
-	bus_client->pdata = pdata;
-	bus_client->client_id = client_id;
-	bus_client->num_usecases = pdata->num_usecases;
-	bus_client->num_paths = pdata->usecase[0].num_paths;
+	bus_client->src = src_args.args[0];
+	bus_client->dst = dst_args.args[0];
+	bus_client->client_id = 1;
+	bus_client->num_usecases = num_cases;
+	bus_client->num_paths = 1;
 	bus_client->curr_vote_level = 0;
 	bus_client->valid = true;
-	bus_client->name = pdata->name;
 	mutex_init(&bus_client->lock);
 
-	CAM_DBG(CAM_CPAS, "Bus Client=[%d][%s] : src=%d, dst=%d",
-		bus_client->client_id, bus_client->name,
-		bus_client->src, bus_client->dst);
+	cam_cpas_util_icc_set_bw(bus_client, bus_client->bw_KBps[0][0],
+		bus_client->bw_KBps[0][1]);
+
+	CAM_DBG(CAM_CPAS, "Bus Client=[%s] : src=%d, dst=%d cases=%d dyn=%d",
+		bus_client->name, bus_client->src, bus_client->dst,
+		bus_client->num_usecases, bus_client->dyn_vote);
 
 	return 0;
-fail_unregister_client:
-	msm_bus_scale_unregister_client(bus_client->client_id);
-error:
-	return rc;
-
 }
 
 static int cam_cpas_util_unregister_bus_client(
@@ -229,7 +241,8 @@ static int cam_cpas_util_unregister_bus_client(
 	else
 		cam_cpas_util_vote_bus_client_level(bus_client, 0);
 
-	msm_bus_scale_unregister_client(bus_client->client_id);
+	icc_put(bus_client->icc_path);
+	bus_client->icc_path = NULL;
 	bus_client->valid = false;
 
 	mutex_destroy(&bus_client->lock);
