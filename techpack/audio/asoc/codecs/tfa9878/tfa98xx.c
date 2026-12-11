@@ -132,7 +132,12 @@ static int buf_pool_size[POOL_MAX_INDEX] = {
 static int tfa98xx_kmsg_regs = 0;
 static int tfa98xx_ftrace_regs = 0;
 
+#if defined(USE_TFA9872)
+/* LG G7 (judyln) vendor firmware name, as in LG's msm-4.9 driver */
+static char *fw_name = "Tfa9872.cnt";
+#else
 static char *fw_name = "tfa98xx.cnt";
+#endif
 module_param(fw_name, charp, S_IRUGO | S_IWUSR);
 MODULE_PARM_DESC(fw_name, "TFA98xx DSP firmware (container file) name.");
 
@@ -4852,7 +4857,7 @@ static void tfa98xx_check_msp_cali_store(struct tfa98xx *tfa98xx, int mtp)
 				pr_err("%s:audio.dat open %s failed!\n", __func__, TFA_CALI_MSP_FILE);
 				return;
 			}
-			snprintf(buf, PAGE_SIZE, "top_spk,%d,bottom_spk,%d", msp_mtp[0], msp_mtp[1]);
+			snprintf(buf, sizeof(buf), "top_spk,%d,bottom_spk,%d", msp_mtp[0], msp_mtp[1]);
 			__kernel_write(fp, buf, strlen(buf), &pos);
 			pr_info("%s: store buf:%s\n", __func__, buf);
 			filp_close(fp, NULL);

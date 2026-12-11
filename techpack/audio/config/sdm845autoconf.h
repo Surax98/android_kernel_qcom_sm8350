@@ -42,3 +42,5 @@
 /* LGE judyln ES9218P Quad DAC (from LG sdm845auto.conf) */
 #define CONFIG_SND_SOC_ES9218P 1
 #define CONFIG_SND_SOC_LGE_ESS_DIGITAL_FILTER 1
+/* LGE judyln TFA9872 speaker amp (from LG sdm845auto.conf) */
+#define CONFIG_SND_SOC_TFA9872 1

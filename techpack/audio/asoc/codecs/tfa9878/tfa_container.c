@@ -1283,14 +1283,11 @@ static enum tfa98xx_error tfa_run_write_filter(struct tfa_device *tfa,
 
 #ifdef TFA_DEBUG
 	if (tfa->verbose) {
+		/* no floating point in the kernel: the float filter fields are not printed */
 		if (bq->aa.index == 13)
-			pr_debug("=%d,%.0f,%.2f\n",
-				bq->in.type, bq->in.cut_off_freq,
-				bq->in.leakage);
+			pr_debug("=%d\n", bq->in.type);
 		else if (bq->aa.index >= 10 && bq->aa.index <= 12)
-			pr_debug("=%d,%.0f,%.1f,%.1f\n", bq->aa.type,
-				bq->aa.cut_off_freq, bq->aa.ripple_db,
-				bq->aa.rolloff);
+			pr_debug("=%d\n", bq->aa.type);
 		else
 			pr_debug("unsupported filter index\n");
 	}
