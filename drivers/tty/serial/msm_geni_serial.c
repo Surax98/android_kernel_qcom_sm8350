@@ -619,6 +619,14 @@ static int vote_clock_off(struct uart_port *uport)
 	return 0;
 };
 
+/*
+ * msm-4.9 TIOCPM* numbers, still used by vendor userspace (e.g. the QTI
+ * Bluetooth HAL) built against it to vote the UART clocks on/off.
+ */
+#define MSM_GENI_SERIAL_LEGACY_TIOCPMGET	0x5441
+#define MSM_GENI_SERIAL_LEGACY_TIOCPMPUT	0x5442
+#define MSM_GENI_SERIAL_LEGACY_TIOCPMACT	0x5443
+
 static int msm_geni_serial_ioctl(struct uart_port *uport, unsigned int cmd,
 						unsigned long arg)
 {
@@ -631,16 +639,19 @@ static int msm_geni_serial_ioctl(struct uart_port *uport, unsigned int cmd,
 
 	switch (cmd) {
 	case TIOCPMGET:
+	case MSM_GENI_SERIAL_LEGACY_TIOCPMGET:
 	case MSM_GENI_SERIAL_TIOCPMGET: {
 		ret = vote_clock_on(uport);
 		break;
 	}
 	case TIOCPMPUT:
+	case MSM_GENI_SERIAL_LEGACY_TIOCPMPUT:
 	case MSM_GENI_SERIAL_TIOCPMPUT: {
 		ret = vote_clock_off(uport);
 		break;
 	}
 	case TIOCPMACT:
+	case MSM_GENI_SERIAL_LEGACY_TIOCPMACT:
 	case MSM_GENI_SERIAL_TIOCPMACT: {
 		ret = !pm_runtime_status_suspended(uport->dev);
 		break;

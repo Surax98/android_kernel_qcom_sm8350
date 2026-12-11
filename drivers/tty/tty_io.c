@@ -2648,6 +2648,12 @@ long tty_ioctl(struct file *file, unsigned int cmd, unsigned long arg)
 	case TIOCGSERIAL:
 		return tty_tiocgserial(tty, p);
 	case TIOCGPTPEER:
+		/*
+		 * Same number as msm-4.9's TIOCPMGET, which vendor HALs built
+		 * against it still issue on UARTs: let non-pty drivers see it.
+		 */
+		if (tty->driver->type != TTY_DRIVER_TYPE_PTY)
+			break;
 		/* Special because the struct file is needed */
 		return ptm_open_peer(file, tty, (int)arg);
 	default:
