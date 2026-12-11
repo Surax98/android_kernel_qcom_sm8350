@@ -29,8 +29,9 @@
  * "es9218-codec.3-0048" device name of the 4.9 dai links is not stable.
  */
 &snd_934x {
-	asoc-codec = <&stub_codec>, <&ext_disp_audio_codec>, <&tfa98xx>,
-			<&es9218_codec>;
-	asoc-codec-names = "msm-stub-codec.1", "msm-ext-disp-audio-codec-rx",
-			"tfa98xx.0-0034", "es9218-codec.3-0048";
+	asoc-codec = <&stub_codec>, <&wcd934x_cdc>, <&ext_disp_audio_codec>,
+			<&tfa98xx>, <&es9218_codec>;
+	asoc-codec-names = "msm-stub-codec.1", "tavil_codec",
+			"msm-ext-disp-audio-codec-rx", "tfa98xx.0-0034",
+			"es9218-codec.3-0048";
 };

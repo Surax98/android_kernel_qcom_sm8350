@@ -19,39 +19,40 @@
 		"MADINPUT", "MCLK",
 		"hifi amp", "LINEOUT1",
 		"hifi amp", "LINEOUT2",
-		"AMIC2", "MIC BIAS2",
-		"MIC BIAS2", "Headset Mic",
-		"AMIC3", "MIC BIAS2",
-		"MIC BIAS2", "ANCRight Headset Mic",
-		"AMIC4", "MIC BIAS2",
-		"MIC BIAS2", "ANCLeft Headset Mic",
-		"AMIC5", "MIC BIAS3",
-		"MIC BIAS3", "Handset Mic",
-		"DMIC0", "MIC BIAS1",
-		"MIC BIAS1", "Digital Mic0",
-		"DMIC1", "MIC BIAS1",
-		"MIC BIAS1", "Digital Mic1",
-		"DMIC2", "MIC BIAS3",
-		"MIC BIAS3", "Digital Mic2",
-		"DMIC3", "MIC BIAS3",
-		"MIC BIAS3", "Digital Mic3",
-		"DMIC4", "MIC BIAS4",
-		"MIC BIAS4", "Digital Mic4",
-		"DMIC5", "MIC BIAS4",
-		"MIC BIAS4", "Digital Mic5",
-		"SpkrLeft IN", "SPK1 OUT",
-		"SpkrRight IN", "SPK2 OUT";
+		"AMIC2", "Headset Mic",
+		"Headset Mic", "MIC BIAS2",
+		"AMIC3", "ANCRight Headset Mic",
+		"ANCRight Headset Mic", "MIC BIAS2",
+		"AMIC4", "ANCLeft Headset Mic",
+		"ANCLeft Headset Mic", "MIC BIAS2",
+		"AMIC5", "Handset Mic",
+		"Handset Mic", "MIC BIAS3",
+		"DMIC0", "Digital Mic0",
+		"Digital Mic0", "MIC BIAS1",
+		"DMIC1", "Digital Mic1",
+		"Digital Mic1", "MIC BIAS1",
+		"DMIC2", "Digital Mic2",
+		"Digital Mic2", "MIC BIAS3",
+		"DMIC3", "Digital Mic3",
+		"Digital Mic3", "MIC BIAS3",
+		"DMIC4", "Digital Mic4",
+		"Digital Mic4", "MIC BIAS4",
+		"DMIC5", "Digital Mic5",
+		"Digital Mic5", "MIC BIAS4";
+		/* 5.4: no WSA881x on the G7 (TFA9872); routes to missing widgets fail the card */
 
 	qcom,msm-mbhc-hphl-swh = <1>;
 	qcom,msm-mbhc-gnd-swh = <1>;
 	qcom,msm-mbhc-hs-mic-max-threshold-mv = <1700>;
 	qcom,msm-mbhc-hs-mic-min-threshold-mv = <50>;
-	qcom,hph-en0-gpio = <&tavil_hph_en0>;
-	qcom,hph-en1-gpio = <&tavil_hph_en1>;
+	qcom,hph-gpio-en0 = <&tavil_hph_en0>;	/* 5.4 names */
+	qcom,hph-gpio-en1 = <&tavil_hph_en1>;
 	qcom,tavil-mclk-clk-freq = <9600000>;
 
-	asoc-codec = <&stub_codec>;
-	asoc-codec-names = "msm-stub-codec.1";
+	asoc-codec = <&stub_codec>, <&wcd934x_cdc>, <&ext_disp_audio_codec>;
+	asoc-codec-names = "msm-stub-codec.1", "tavil_codec",
+			   "msm-ext-disp-audio-codec-rx";
+	qcom,msm_audio_ssr_devs = <&audio_apr>, <&q6core>, <&wcd934x_cdc>;
 
 	pinctrl-names = "aud_active", "aud_sleep";
 	pinctrl-0 = <&wcd_usbc_analog_en2_active>;
@@ -88,6 +89,7 @@
 		compatible = "qcom,audio-ref-clk";
 		clock-names = "osr_clk";
 		clocks = <&clock_rpmh RPMH_LN_BB_CLK2>;
+		qcom,codec-ext-clk-src = <1>;	/* 5.4: required (AUDIO_EXT_CLK_LNBB2) */
 		qcom,node_has_rpm_clock;
 		#clock-cells = <1>;
 	};
@@ -102,6 +104,10 @@
 
 	qocm,wcd-dsp-glink {
 		compatible = "qcom,wcd-dsp-glink";
+		qcom,wdsp-channels = "g_glink_ctrl",	/* 5.4: required */
+				     "g_glink_persistent_data_nild",
+				     "g_glink_persistent_data_ild",
+				     "g_glink_audio_data";
 	};
 
 	qcom,wcd-dsp-mgr {
@@ -126,7 +132,7 @@
 		qcom,wcd-rst-gpio-node = <&wcd_rst_gpio>;
 
 		clock-names = "wcd_clk";
-		clocks = <&clock_audio_lnbb AUDIO_PMIC_LNBB_CLK>;
+		clocks = <&clock_audio_lnbb 0>;	/* 5.4: one-cell provider, index 0 */
 
 		cdc-vdd-buck-supply = <&pm8998_s4>;
 		qcom,cdc-vdd-buck-voltage = <1800000 1800000>;

@@ -16,6 +16,15 @@
 	status = "ok";
 };
 */
+/*
+ * 5.4: MI2S dais are split per direction (base dai_mi2sN_rx/_tx); LG's 4.9 single nodes used
+ * dev-id 2/3, which are SEC MI2S on 5.4. Same SD line bitmask: tert out SD1, quat out SD1 / in SD0.
+ */
+&dai_mi2s2_rx { qcom,msm-mi2s-lines = <2>; };
+&dai_mi2s2_tx { qcom,msm-mi2s-lines = <0>; };
+&dai_mi2s3_rx { qcom,msm-mi2s-lines = <2>; };
+&dai_mi2s3_tx { qcom,msm-mi2s-lines = <1>; };
+
 &snd_934x {	/* 5.4: merge into the base sound-tavil node (4.9 created it under audio_apr) */
 	/* asoc-cpu lists come from the 5.4 SDM845 base (split MI2S rx/tx, proxy ports) */
 	compatible = "qcom,sdm845-asoc-snd-tavil";
@@ -35,19 +44,20 @@
 		    "lpaif_tert_mode_muxsel",
 		    "lpaif_quat_mode_muxsel";
 
+	/* 5.4: MIC BIASn is a supply widget, so it is the route source */
 	qcom,audio-routing =
 		"RX_BIAS", "MCLK",
 		"MADINPUT", "MCLK",
-		"AMIC1", "MIC BIAS1",
-		"MIC BIAS1", "Handset Mic",
-		"AMIC2", "MIC BIAS2",
-		"MIC BIAS2", "Headset Mic",
-		"AMIC3", "MIC BIAS3",
-		"MIC BIAS3", "Handset 2nd Mic",
-		"AMIC4", "MIC BIAS4",
-		"MIC BIAS4", "Handset 3rd Mic",
-		"DMIC0", "MIC BIAS1",
-		"MIC BIAS1", "Digital Mic0";
+		"AMIC1", "Handset Mic",
+		"Handset Mic", "MIC BIAS1",
+		"AMIC2", "Headset Mic",
+		"Headset Mic", "MIC BIAS2",
+		"AMIC3", "Handset 2nd Mic",
+		"Handset 2nd Mic", "MIC BIAS3",
+		"AMIC4", "Handset 3rd Mic",
+		"Handset 3rd Mic", "MIC BIAS4",
+		"DMIC0", "Digital Mic0",
+		"Digital Mic0", "MIC BIAS1";
 
 	qcom,msm-mbhc-hphl-swh = <1>;
 	qcom,msm-mbhc-gnd-swh = <0>;
@@ -72,8 +82,8 @@
 	pinctrl-3 = <&tert_tdm_active &tert_tdm_dout_active>;
 	pinctrl-4 = <&quat_mi2s_sleep &quat_mi2s_sd0_sleep &quat_mi2s_sd1_sleep>;
 	pinctrl-5 = <&quat_mi2s_active &quat_mi2s_sd0_active &quat_mi2s_sd1_active>;
-	asoc-codec = <&stub_codec>,  <&ext_disp_audio_codec>, <&tfa98xx>;
-	asoc-codec-names = "msm-stub-codec.1",
+	asoc-codec = <&stub_codec>, <&wcd934x_cdc>, <&ext_disp_audio_codec>, <&tfa98xx>;
+	asoc-codec-names = "msm-stub-codec.1", "tavil_codec",
 			"msm-ext-disp-audio-codec-rx", "tfa98xx.0-0034";
 	lge,3rd-spk-amp = <1>;
 	lge,ras-spk-amp = <0>;
@@ -82,22 +92,7 @@
 };
 
 &soc {
-	qcom,msm-dai-mi2s {
-		compatible = "qcom,msm-dai-mi2s";
-		dai_mi2s3: qcom,msm-dai-q6-mi2s-quat {
-                        compatible = "qcom,msm-dai-q6-mi2s";
-                        qcom,msm-dai-q6-mi2s-dev-id = <3>;
-                        qcom,msm-mi2s-rx-lines = <2>; /* SD1 used as output */
-                        qcom,msm-mi2s-tx-lines = <1>; /* SD0 used as input */
-		};
 
-		dai_mi2s2: qcom,msm-dai-q6-mi2s-tert {
-                       compatible = "qcom,msm-dai-q6-mi2s";
-                       qcom,msm-dai-q6-mi2s-dev-id = <2>;
-                       qcom,msm-mi2s-rx-lines = <2>; /* SD1 used as output */
-                       qcom,msm-mi2s-tx-lines = <0>; /* SD0 used as input */
-		};
-	};
 
 	qcom,msm-dai-tdm-tert-rx {
 		compatible = "qcom,msm-dai-tdm";
