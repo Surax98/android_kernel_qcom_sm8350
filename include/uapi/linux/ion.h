@@ -8,6 +8,11 @@
 #ifndef _UAPI_LINUX_ION_H
 #define _UAPI_LINUX_ION_H
 
+#ifndef __KERNEL__
+/* userspace: the msm-4.9 legacy (v1) ABI that ion_legacy.c implements */
+#include <linux/ion_v1.h>
+#else
+
 #include <linux/ioctl.h>
 #include <linux/types.h>
 
@@ -147,4 +152,5 @@ struct ion_heap_query {
  */
 #define ION_IOC_ABI_VERSION    _IOR(ION_IOC_MAGIC, 9, \
 					__u32)
+#endif /* __KERNEL__ */
 #endif /* _UAPI_LINUX_ION_H */
