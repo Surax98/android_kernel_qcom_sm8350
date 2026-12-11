@@ -9,9 +9,16 @@
 #define __ASM_FTRACE_H
 
 #include <asm/insn.h>
+#include <asm/memory.h>
 
 #define HAVE_FUNCTION_GRAPH_FP_TEST
-#define MCOUNT_ADDR		((unsigned long)_mcount)
+/*
+ * With CFI_CLANG a C reference to _mcount/ftrace_caller yields the CFI jump
+ * table entry, not the "bl _mcount" target the compiler emitted: ftrace_init
+ * then fails its first patch site and disables ftrace for good.
+ */
+#define MCOUNT_ADDR		((unsigned long)__va_function(_mcount))
+#define FTRACE_ADDR		((unsigned long)__va_function(ftrace_caller))
 #define MCOUNT_INSN_SIZE	AARCH64_INSN_SIZE
 
 /*
