@@ -182,7 +182,7 @@
 	tavil_codec {
 		wcd: wcd_pinctrl@5 {
 			compatible = "qcom,wcd-pinctrl";
-			qcom,num-gpios = <5>;
+			qcom,gpios-count = <5>;	/* 5.4 binding (4.9: qcom,num-gpios) */
 			gpio-controller;
 			#gpio-cells = <2>;
 
