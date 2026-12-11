@@ -53,6 +53,18 @@
 		i2c0 = &qupv3_se10_i2c;
 		i2c1 = &qupv3_se3_i2c;
 		hsuart0 = &qupv3_se6_4uart;
+		/*
+		 * msm-4.9 subsystem numbering: LG's sensors.ssc.so polls
+		 * /sys/bus/msm_subsys/devices/subsys5/state for the SLPI.
+		 */
+		subsys0 = &pil_modem;
+		subsys1 = &subsys_ipa_fws;
+		subsys2 = &pil_gpu;
+		subsys3 = &subsys_adsp;
+		subsys4 = &subsys_spss;
+		subsys5 = &subsys_slpi;
+		subsys6 = &subsys_cdsp;
+		subsys7 = &subsys_venus;
 	};
 
 	firmware: firmware { };
@@ -1755,7 +1767,7 @@
 		};
 	};
 
-	qcom,lpass@17300000 {
+	subsys_adsp: qcom,lpass@17300000 {
 		compatible = "qcom,pil-tz-generic";
 		reg = <0x17300000 0x00100>;
 
@@ -1798,7 +1810,7 @@
 		mbox-names = "adsp-pil";
 	};
 
-	qcom,ssc@5c00000 {
+	subsys_slpi: qcom,ssc@5c00000 {
 		compatible = "qcom,pil-tz-generic";
 		reg = <0x5c00000 0x4000>;
 
@@ -1900,7 +1912,7 @@
 		status = "ok";
 	};
 
-	qcom,spss@1880000 {
+	subsys_spss: qcom,spss@1880000 {
 		compatible = "qcom,pil-tz-generic";
 		reg = <0x188101c 0x4>,
 		      <0x1881024 0x4>,
@@ -1946,7 +1958,7 @@
 		qcom,wakeup-enable;
 	};
 
-	qcom,turing@8300000 {
+	subsys_cdsp: qcom,turing@8300000 {
 		compatible = "qcom,pil-tz-generic";
 		reg = <0x8300000 0x100000>;
 
@@ -2167,7 +2179,7 @@
 		};
 	};
 
-	qcom,venus@aae0000 {
+	subsys_venus: qcom,venus@aae0000 {
 		compatible = "qcom,pil-tz-generic";
 		reg = <0xaae0000 0x4000>;
 
@@ -3061,7 +3073,7 @@
 		};
 	};
 
-	qcom,ipa_fws {
+	subsys_ipa_fws: qcom,ipa_fws {
 		compatible = "qcom,pil-tz-generic";
 		qcom,pas-id = <0xf>;
 		qcom,firmware-name = "ipa_fws";

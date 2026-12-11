@@ -1450,7 +1450,7 @@ struct subsys_device *subsys_register(struct subsys_desc *desc)
 {
 	struct subsys_device *subsys;
 	struct device_node *ofnode = desc->dev->of_node;
-	int ret;
+	int ret, alias_id;
 
 	subsys = kzalloc(sizeof(*subsys), GFP_KERNEL);
 	if (!subsys)
@@ -1477,7 +1477,15 @@ struct subsys_device *subsys_register(struct subsys_desc *desc)
 	spin_lock_init(&subsys->track.s_lock);
 	init_subsys_timer(desc);
 
-	subsys->id = ida_simple_get(&subsys_ida, 0, 0, GFP_KERNEL);
+	/* DT aliases "subsysN" pin the index, others follow the highest alias */
+	alias_id = ofnode ? of_alias_get_id(ofnode, "subsys") : -ENODEV;
+	if (alias_id >= 0)
+		subsys->id = ida_simple_get(&subsys_ida, alias_id, alias_id + 1,
+					    GFP_KERNEL);
+	else
+		subsys->id = ida_simple_get(&subsys_ida,
+			max(of_alias_get_highest_id("subsys") + 1, 0), 0,
+			GFP_KERNEL);
 	if (subsys->id < 0) {
 		ret = subsys->id;
 		kfree(subsys);
