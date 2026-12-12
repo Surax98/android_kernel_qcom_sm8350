@@ -532,6 +532,11 @@ static int qcom_scm_call_smccc(struct device *dev,
 	desc->res[1] = res.a2;
 	desc->res[2] = res.a3;
 
+	/* QSEE (owner 50) failures all collapse to -EINVAL below; keep TZ's raw code */
+	if (res.a0 && desc->owner == 50)
+		pr_err("qsee smc svc %#x cmd %#x: raw a0 %ld a1 %#lx\n",
+		       desc->svc, desc->cmd, (long)res.a0, (unsigned long)res.a1);
+
 	return res.a0 ? qcom_scm_remap_error(res.a0) : 0;
 }
 
