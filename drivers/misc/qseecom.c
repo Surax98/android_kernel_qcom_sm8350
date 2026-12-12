@@ -2930,6 +2930,14 @@ static int qseecom_load_app(struct qseecom_dev_handle *data, void __user *argp)
 			pr_err("cache operation failed %d\n", ret);
 			goto loadapp_err;
 		}
+		/*
+		 * Uncached ION buffers get no maintenance above, but their pages
+		 * stay in the cacheable linear map: speculatively fetched lines
+		 * can hold data older than what userspace wrote, and TZ reading
+		 * through the cache then rejects the image (TZ EINVAL_ARG).
+		 */
+		dma_sync_sg_for_cpu(qseecom.dev, sgt->sgl, sgt->nents,
+				    DMA_FROM_DEVICE);
 
 		/*  SCM_CALL  to load the app and get the app_id back */
 		ret = qseecom_scm_call(SCM_SVC_TZSCHEDULER, 1, cmd_buf,
