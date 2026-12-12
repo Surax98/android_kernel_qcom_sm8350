@@ -7022,4 +7022,16 @@ void sde_crtc_update_cont_splash_settings(struct drm_crtc *crtc)
 	sde_crtc->cur_perf.core_clk_rate = (rate > 0) ?
 					rate : kms->perf.max_core_clk_rate;
 	sde_crtc->cur_perf.core_clk_rate = kms->perf.max_core_clk_rate;
+
+	/*
+	 * The perf code now believes the core clock runs at max and will not
+	 * raise it on the first frame. LG's SDM845 bootloader leaves it at
+	 * 300 MHz: too slow for the sw49410 DSC transfer, which corrupts every
+	 * frame below the point the fetch falls behind until the first full
+	 * disable. Make the assumption true.
+	 */
+	if (rate != kms->perf.max_core_clk_rate &&
+	    !sde_power_clk_set_rate(&priv->phandle, kms->perf.clk_name,
+				    kms->perf.max_core_clk_rate))
+		kms->perf.core_clk_rate = kms->perf.max_core_clk_rate;
 }
