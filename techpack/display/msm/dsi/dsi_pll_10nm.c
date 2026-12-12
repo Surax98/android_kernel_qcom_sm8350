@@ -335,7 +335,7 @@ static int dsi_pll_10nm_get_gdsc_status(struct dsi_pll_resource *rsc)
 
 	reg = DSI_PLL_REG_R(rsc->gdsc_base, 0x0);
 	status = reg & BIT(31);
-	pr_err("reg:0x%x status:%d\n", reg, status);
+	pr_debug("reg:0x%x status:%d\n", reg, status);
 
 	return status;
 }
@@ -1147,7 +1147,7 @@ static unsigned long vco_10nm_recalc_rate(struct clk_hw *hw,
 
 	if (!dsi_pll_10nm_get_gdsc_status(pll)) {
 		pll->handoff_resources = false;
-		pr_err("Hand_off_resources not needed since gdsc is off\n");
+		pr_debug("Hand_off_resources not needed since gdsc is off\n");
 		return 0;
 	}
 
