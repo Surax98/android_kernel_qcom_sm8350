@@ -9006,6 +9006,25 @@ int dsi_display_disable(struct dsi_display *display)
 		rc = -EINVAL;
 	}
 
+	if (display->config.panel_mode == DSI_OP_CMD_MODE) {
+		int i;
+
+		/*
+		 * sdm845: the interface can stop mid-frame, leaving the DSI
+		 * engine MDP-busy; the OFF set (display off, sleep in) then
+		 * never leaves the DMA queue and the incell DDIC stays awake,
+		 * which also blocks touch LPWG. Clear the engine first.
+		 */
+		display_for_each_ctrl(i, display) {
+			struct dsi_ctrl *ctrl = display->ctrl[i].ctrl;
+
+			if (ctrl && dsi_ctrl_wait_for_cmd_mode_mdp_idle(ctrl)) {
+				DSI_WARN("ctrl %d MDP busy before panel off, soft reset\n", i);
+				dsi_ctrl_soft_reset(ctrl);
+			}
+		}
+	}
+
 	if (!display->poms_pending && !is_skip_op_required(display)) {
 		rc = dsi_panel_disable(display->panel);
 		if (rc)
