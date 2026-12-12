@@ -109,6 +109,8 @@
 		<&tlmm 2 0>;  // vddio
 	lge,man-name = "LGD";
 	lge,ddic-name = "sw49410_rev1";
+	/* incell: the DDIC hosts the touch controller; keep it out of reset at screen-off for LPWG */
+	qcom,platform-reset-gpio-always-on;
 	lge,panel-on-pin-seq = <0 1 6>;
 	lge,panel-off-pin-seq = <0 0 0>;
 	lge,use-labibb;
