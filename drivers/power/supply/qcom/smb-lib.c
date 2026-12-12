@@ -624,6 +624,26 @@ static const struct apsd_result *smblib_update_usb_type(struct smb_charger *chg)
 			chg->real_charger_type = apsd_result->val;
 	}
 
+	/*
+	 * 5.4 reports the sysfs "type" from desc->type and healthd maps
+	 * USB_PD/CDP to AC, so a PC port never showed as USB charging.
+	 * Follow the detected charger, as qpnp-smblite does.
+	 */
+	switch (chg->real_charger_type) {
+	case POWER_SUPPLY_TYPE_USB:
+	case POWER_SUPPLY_TYPE_USB_CDP:
+		chg->usb_psy_desc.type = POWER_SUPPLY_TYPE_USB;
+		break;
+	case POWER_SUPPLY_TYPE_USB_DCP:
+	case QTI_POWER_SUPPLY_TYPE_USB_HVDCP:
+	case QTI_POWER_SUPPLY_TYPE_USB_HVDCP_3:
+		chg->usb_psy_desc.type = POWER_SUPPLY_TYPE_USB_DCP;
+		break;
+	default:
+		chg->usb_psy_desc.type = POWER_SUPPLY_TYPE_USB_PD;
+		break;
+	}
+
 	smblib_dbg(chg, PR_MISC, "APSD=%s PD=%d\n",
 					apsd_result->name, chg->pd_active);
 	return apsd_result;
