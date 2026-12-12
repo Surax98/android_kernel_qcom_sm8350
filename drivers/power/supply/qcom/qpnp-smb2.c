@@ -414,7 +414,35 @@ static enum power_supply_property smb2_usb_props[] = {
 	POWER_SUPPLY_PROP_CURRENT_MAX,
 	POWER_SUPPLY_PROP_CURRENT_NOW,
 	POWER_SUPPLY_PROP_TYPE,
+	POWER_SUPPLY_PROP_USB_TYPE,
 };
+
+static enum power_supply_usb_type smb2_usb_types[] = {
+	POWER_SUPPLY_USB_TYPE_UNKNOWN,
+	POWER_SUPPLY_USB_TYPE_SDP,
+	POWER_SUPPLY_USB_TYPE_DCP,
+	POWER_SUPPLY_USB_TYPE_CDP,
+	POWER_SUPPLY_USB_TYPE_PD,
+};
+
+/* dwc3-msm reads USB_TYPE (5.4 replacement of REAL_TYPE) for CDP detection */
+static int smb2_usb_type(int real_charger_type)
+{
+	switch (real_charger_type) {
+	case POWER_SUPPLY_TYPE_USB:
+		return POWER_SUPPLY_USB_TYPE_SDP;
+	case POWER_SUPPLY_TYPE_USB_CDP:
+		return POWER_SUPPLY_USB_TYPE_CDP;
+	case POWER_SUPPLY_TYPE_USB_DCP:
+	case QTI_POWER_SUPPLY_TYPE_USB_HVDCP:
+	case QTI_POWER_SUPPLY_TYPE_USB_HVDCP_3:
+		return POWER_SUPPLY_USB_TYPE_DCP;
+	case POWER_SUPPLY_TYPE_USB_PD:
+		return POWER_SUPPLY_USB_TYPE_PD;
+	default:
+		return POWER_SUPPLY_USB_TYPE_UNKNOWN;
+	}
+}
 
 static int smb2_usb_get_prop(struct power_supply *psy,
 		enum power_supply_property psp,
@@ -456,6 +484,9 @@ static int smb2_usb_get_prop(struct power_supply *psy,
 		break;
 	case POWER_SUPPLY_PROP_TYPE:
 		val->intval = POWER_SUPPLY_TYPE_USB_PD;
+		break;
+	case POWER_SUPPLY_PROP_USB_TYPE:
+		val->intval = smb2_usb_type(chg->real_charger_type);
 		break;
 	case POWER_SUPPLY_PROP_CURRENT_NOW:
 		rc = smblib_get_prop_usb_current_now(chg, val);
@@ -518,6 +549,8 @@ static int smb2_init_usb_psy(struct smb2 *chip)
 	chg->usb_psy_desc.type			= POWER_SUPPLY_TYPE_USB_PD;
 	chg->usb_psy_desc.properties		= smb2_usb_props;
 	chg->usb_psy_desc.num_properties	= ARRAY_SIZE(smb2_usb_props);
+	chg->usb_psy_desc.usb_types		= smb2_usb_types;
+	chg->usb_psy_desc.num_usb_types		= ARRAY_SIZE(smb2_usb_types);
 	chg->usb_psy_desc.get_property		= smb2_usb_get_prop;
 	chg->usb_psy_desc.set_property		= smb2_usb_set_prop;
 	chg->usb_psy_desc.property_is_writeable	= smb2_usb_prop_is_writeable;

@@ -164,6 +164,10 @@ int smb2_iio_get_prop(struct smb_charger *chg, int channel, int *val)
 	case PSY_IIO_RERUN_AICL:
 		*val = 0;
 		break;
+	case PSY_IIO_MAIN_FCC_MAX:
+		/* PMI8998 has no main-charger FCC cap; 0 means no limit to battery.c */
+		*val = 0;
+		break;
 	case PSY_IIO_DP_DM:
 		*val = chg->pulse_cnt;
 		break;
