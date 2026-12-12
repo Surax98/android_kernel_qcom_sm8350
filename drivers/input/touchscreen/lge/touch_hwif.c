@@ -70,7 +70,7 @@ int touch_power_init(struct device *dev)
 	if (gpio_is_valid(ts->vdd_pin)) {
 		gpio_request(ts->vdd_pin, "touch-vdd");
 	} else {
-		ts->vdd = regulator_get(dev, "vdd");
+		ts->vdd = regulator_get_optional(dev, "vdd");
 		if (IS_ERR(ts->vdd))
 			TOUCH_I("regulator \"vdd\" not exist\n");
 	}
@@ -78,7 +78,7 @@ int touch_power_init(struct device *dev)
 	if (gpio_is_valid(ts->vio_pin)) {
 		gpio_request(ts->vio_pin, "touch-vio");
 	} else {
-		ts->vio = regulator_get(dev, "vio");
+		ts->vio = regulator_get_optional(dev, "vio");
 		if (IS_ERR(ts->vio))
 			TOUCH_I("regulator \"vio\" not exist\n");
 	}
