@@ -3584,9 +3584,6 @@ struct dsi_panel *dsi_panel_get(struct device *parent,
 				"qcom,mdss-dsi-panel-physical-type", NULL);
 	if (panel_physical_type && !strcmp(panel_physical_type, "oled"))
 		panel->panel_type = DSI_DISPLAY_PANEL_TYPE_OLED;
-#if IS_ENABLED(CONFIG_LGE_DISPLAY_COMMON)
-	snprintf(lge_panel_name, PANEL_NAME_LENGTH, "%s", panel_physical_type);
-#endif
 	rc = dsi_panel_parse_host_config(panel);
 	if (rc) {
 		DSI_ERR("failed to parse host configuration, rc=%d\n",
@@ -4357,6 +4354,9 @@ error:
 	return rc;
 }
 
+#if IS_ENABLED(CONFIG_LGE_DISPLAY_COMMON)
+__weak
+#endif
 int dsi_panel_set_lp1(struct dsi_panel *panel)
 {
 	int rc = 0;
@@ -4390,6 +4390,9 @@ exit:
 	return rc;
 }
 
+#if IS_ENABLED(CONFIG_LGE_DISPLAY_COMMON)
+__weak
+#endif
 int dsi_panel_set_lp2(struct dsi_panel *panel)
 {
 	int rc = 0;
@@ -4412,6 +4415,9 @@ exit:
 	return rc;
 }
 
+#if IS_ENABLED(CONFIG_LGE_DISPLAY_COMMON)
+__weak
+#endif
 int dsi_panel_set_nolp(struct dsi_panel *panel)
 {
 	int rc = 0;
@@ -4446,6 +4452,9 @@ exit:
 	return rc;
 }
 
+#if IS_ENABLED(CONFIG_LGE_DISPLAY_COMMON)
+__weak
+#endif
 int dsi_panel_prepare(struct dsi_panel *panel)
 {
 	int rc = 0;
@@ -4785,6 +4794,9 @@ int dsi_panel_enable(struct dsi_panel *panel)
 	return rc;
 }
 
+#if IS_ENABLED(CONFIG_LGE_DISPLAY_COMMON)
+__weak
+#endif
 int dsi_panel_post_enable(struct dsi_panel *panel)
 {
 	int rc = 0;
@@ -4879,6 +4891,9 @@ int dsi_panel_disable(struct dsi_panel *panel)
 	return rc;
 }
 
+#if IS_ENABLED(CONFIG_LGE_DISPLAY_COMMON)
+__weak
+#endif
 int dsi_panel_unprepare(struct dsi_panel *panel)
 {
 	int rc = 0;
@@ -4902,6 +4917,9 @@ error:
 	return rc;
 }
 
+#if IS_ENABLED(CONFIG_LGE_DISPLAY_COMMON)
+__weak
+#endif
 int dsi_panel_post_unprepare(struct dsi_panel *panel)
 {
 	int rc = 0;

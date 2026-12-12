@@ -4242,6 +4242,76 @@ int dp_display_get_info(void *dp_display, struct dp_display_info *dp_info)
 	return 0;
 }
 
+/* LG (LMV700N dp_display.c); single DP controller on sdm845 -> g_dp_display[0] */
+
+#ifdef CONFIG_LGE_DISPLAY_COMMON
+int dp_display_external_block(struct lge_dp_display *lge_dp, int block)
+{
+	struct dp_display_private *dp = NULL;
+
+	if (!g_dp_display[0] || !lge_dp) {
+		pr_debug("dp display not initialized\n");
+		return -EINVAL;
+	}
+
+	dp = container_of(g_dp_display[0], struct dp_display_private, dp_display);
+	if (!dp || !dp_display_is_ready(dp)) {
+		pr_err("dp display not ready\n");
+		return -EINVAL;
+	}
+
+	lge_dp->block_state = block;
+	if (lge_dp->block_state == 1) {
+//		dp_display_audio_enable(dp, false);
+	} else {
+//		dp_display_audio_enable(dp, true);
+	}
+
+	return 0;
+}
+
+int dp_display_send_id_event(struct lge_dp_display *lge_dp)
+{
+	struct drm_device *dev = NULL;
+	struct drm_connector *connector = NULL;
+	struct dp_display_private *dp = NULL;
+	char id[HPD_STRING_SIZE];
+	char *envp[2];
+
+	if (!g_dp_display[0] || !lge_dp) {
+		pr_debug("invalid value\n");
+		return -EINVAL;
+	}
+
+	dp = container_of(g_dp_display[0], struct dp_display_private, dp_display);
+	if (!dp) {
+		pr_err("dp is nullptr\n");
+		return -EINVAL;
+	}
+
+	connector = dp->dp_display.base_connector;
+	if (!connector) {
+		pr_err("connector not set\n");
+		return -EINVAL;
+	}
+
+	dev = connector->dev;
+	if (!dev) {
+		pr_err("dev not set\n");
+		return -EINVAL;
+	}
+
+	snprintf(id, HPD_STRING_SIZE, "vidpid_=%08u", lge_dp->vid_pid);
+
+	envp[0] = id;
+	envp[1] = NULL;
+
+	kobject_uevent_env(&dev->primary->kdev->kobj, KOBJ_CHANGE, envp);
+
+	return 0;
+}
+#endif
+
 static void dp_display_set_mst_state(void *dp_display,
 		enum dp_drv_state mst_state)
 {

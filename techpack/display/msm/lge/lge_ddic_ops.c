@@ -5,24 +5,16 @@
 #include "err_detect/lge_err_detect.h"
 #include "cm/lge_color_manager.h"
 
-extern struct lge_ddic_ops sw43103_ops;
-extern struct lge_ddic_ops nt37800a_ops;
-extern struct lge_ddic_ops nt37800a_rdk_ops;
-extern struct lge_ddic_ops nt37701_ops;
 
 struct lge_ddic_match {
 	char compatible[15];
 	struct lge_ddic_ops *ops;
 };
 
+/* judyln: SW49410 ops are added with the M+ port; until then the generic layer runs without DDIC ops */
 static struct lge_ddic_match supported_ddic_list[] = {
-	{"sw43103", &sw43103_ops},
-	{"nt37800a", &nt37800a_ops},
-	{"nt37800a_rdk", &nt37800a_rdk_ops},
-	{"nt37701", &nt37701_ops},
 };
 
-extern char* get_ddic_name(void);
 extern bool is_ddic_name(char *ddic_name);
 extern bool is_ddic_name_matched(struct dsi_panel *panel, char *ddic_name);
 extern int lge_mdss_dsi_panel_cmds_backup(struct dsi_panel *panel, char *owner,
@@ -195,7 +187,7 @@ void lge_ddic_ops_init(struct dsi_panel *panel)
 	}
 
 	if (panel->lge.ddic_ops == NULL)
-		pr_warn("no matched ddic ops for %s\n", get_ddic_name());
+		pr_warn("no matched ddic ops for %s\n", panel->lge.ddic_name);
 
 	mutex_init(&panel->lge.pa_changed_lock);
 }

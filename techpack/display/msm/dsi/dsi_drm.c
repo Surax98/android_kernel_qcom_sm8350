@@ -54,9 +54,6 @@ static void convert_to_dsi_mode(const struct drm_display_mode *drm_mode,
 					 drm_mode->vdisplay;
 
 	dsi_mode->timing.refresh_rate = drm_mode->vrefresh;
-#if IS_ENABLED(CONFIG_LGE_DISPLAY_COMMON)
-	dsi_mode->timing.refresh_rate_div = drm_mode->vrefresh_div;
-#endif
 
 	dsi_mode->pixel_clk_khz = drm_mode->clock;
 
@@ -120,9 +117,6 @@ void dsi_convert_to_drm_mode(const struct dsi_display_mode *dsi_mode,
 	drm_mode->vtotal = drm_mode->vsync_end + dsi_mode->timing.v_back_porch;
 
 	drm_mode->vrefresh = dsi_mode->timing.refresh_rate;
-#if IS_ENABLED(CONFIG_LGE_DISPLAY_COMMON)
-	drm_mode->vrefresh_div = dsi_mode->timing.refresh_rate_div;
-#endif
 	drm_mode->clock = dsi_mode->pixel_clk_khz;
 
 	drm_mode->private = (int *)dsi_mode->priv_info;

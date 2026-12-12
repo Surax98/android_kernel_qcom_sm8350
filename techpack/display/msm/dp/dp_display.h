@@ -13,6 +13,9 @@
 
 #include "dp_panel.h"
 #include "dp_parser.h"
+#ifdef CONFIG_LGE_DISPLAY_COMMON
+#include "../lge/dp/lge_dp_def.h"
+#endif
 
 #define DP_MST_SIM_MAX_PORTS	8
 #define MAX_DP_ACTIVE_DISPLAY	8
@@ -167,6 +170,11 @@ struct dp_display {
 			u32 strm_id, const char **display_type);
 	int (*edp_detect)(struct dp_display *dp_display);
 };
+
+#ifdef CONFIG_LGE_DISPLAY_COMMON
+int dp_display_external_block(struct lge_dp_display *lge_dp, int block);
+int dp_display_send_id_event(struct lge_dp_display *lge_dp);
+#endif
 
 #if IS_ENABLED(CONFIG_DRM_MSM_DP)
 int dp_display_get_num_of_displays(void);
