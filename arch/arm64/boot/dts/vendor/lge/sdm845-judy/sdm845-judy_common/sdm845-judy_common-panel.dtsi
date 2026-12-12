@@ -116,6 +116,13 @@
 	lge,use-labibb;
 	lge,reset-after-ddvd;
 	lge,default-brightness = <144>;
+
+	qcom,mdss-dsi-display-timings {
+		timing@0 {
+			/* suspected source of noisy bands during animations (ROI + DSC on 5.4); full-frame updates only */
+			/delete-property/ qcom,partial-update-enabled;
+		};
+	};
 };
 
 &dsi_sw43402_dsc_qhd_cmd {
