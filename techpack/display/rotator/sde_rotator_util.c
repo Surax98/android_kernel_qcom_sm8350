@@ -19,7 +19,8 @@
 #include <linux/io.h>
 #include <linux/iopoll.h>
 #include <linux/regulator/consumer.h>
-#include <media/msm_media_info.h>
+/* SDM845 userspace (gralloc) lays out Venus formats per the uapi copy (NV21: 128-aligned) */
+#include <uapi/media/msm_media_info.h>
 #include <linux/videodev2.h>
 #include <linux/ion.h>
 
