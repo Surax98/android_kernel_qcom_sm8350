@@ -476,7 +476,14 @@ static int cam_mem_util_ion_alloc(struct cam_mem_mgr_alloc_cmd *cmd,
 			ION_HEAP(ION_CAMERA_HEAP_ID);
 	}
 
-	if (cmd->flags & CAM_MEM_FLAG_CACHE)
+	/*
+	 * The kernel writes into KMD_ACCESS buffers (address patches, CDM
+	 * commands) through its own mapping and never cleans those lines
+	 * before the hardware reads them, so a cached KMD buffer hands the
+	 * ISP stale command data. Keep those buffers uncached.
+	 */
+	if ((cmd->flags & CAM_MEM_FLAG_CACHE) &&
+	    !(cmd->flags & CAM_MEM_FLAG_KMD_ACCESS))
 		ion_flag |= ION_FLAG_CACHED;
 	else
 		ion_flag &= ~ION_FLAG_CACHED;
