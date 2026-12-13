@@ -140,6 +140,10 @@ static ssize_t msm_rpmh_master_stats_show(struct kobject *kobj,
 	for (i = 0; i < ARRAY_SIZE(rpmh_masters); i++) {
 		if (skip_apss && i == 0)
 			continue;
+		/* SDM845 SMEM has no island items: the lookup is out of range and WARNs */
+		if (rpmh_masters[i].smem_id == SLPI_ISLAND &&
+		    of_machine_is_compatible("qcom,sdm845"))
+			continue;
 
 		record = (struct msm_rpmh_master_stats *) qcom_smem_get(
 					rpmh_masters[i].pid,
