@@ -277,6 +277,19 @@ int qcom_icc_bcm_voter_commit(struct bcm_voter *voter)
 		bcm_aggregate(bcm, voter->init);
 
 	/*
+	 * Don't resend an unchanged AMC vote (msm-4.9 msm_bus only sent changed
+	 * BCMs). Every AMC waits for completion, and with the memlat governors
+	 * polling every 10 ms the resends kept the apps RSC's active TCSs busy,
+	 * leaving other voters spinning in rpmh_rsc_send_data(). The BCM stays
+	 * on ws_list, so its WAKE/SLEEP votes below are still refreshed.
+	 */
+	list_for_each_entry_safe(bcm, bcm_tmp, &voter->commit_list, list)
+		if (bcm->amc_sent &&
+		    bcm->amc_x == bcm->vote_x[QCOM_ICC_BUCKET_AMC] &&
+		    bcm->amc_y == bcm->vote_y[QCOM_ICC_BUCKET_AMC])
+			list_del_init(&bcm->list);
+
+	/*
 	 * Pre sort the BCMs based on VCD for ease of generating a command list
 	 * that groups the BCMs with the same VCD together. VCDs are numbered
 	 * with lowest being the most expensive time wise, ensuring that
@@ -291,7 +304,7 @@ int qcom_icc_bcm_voter_commit(struct bcm_voter *voter)
 	 * based on VCD.
 	 */
 	tcs_list_gen(voter, QCOM_ICC_BUCKET_AMC, cmds, commit_idx);
-	if (!commit_idx[0])
+	if (!commit_idx[0] && list_empty(&voter->ws_list))
 		goto out;
 
 	ret = rpmh_invalidate(voter->dev);
@@ -300,8 +313,9 @@ int qcom_icc_bcm_voter_commit(struct bcm_voter *voter)
 		goto out;
 	}
 
-	ret = rpmh_write_batch(voter->dev, RPMH_ACTIVE_ONLY_STATE,
-			       cmds, commit_idx);
+	if (commit_idx[0])
+		ret = rpmh_write_batch(voter->dev, RPMH_ACTIVE_ONLY_STATE,
+				       cmds, commit_idx);
 
 	/*
 	 * Ignore -EBUSY for AMC requests, since this can only happen for AMC
@@ -319,8 +333,13 @@ int qcom_icc_bcm_voter_commit(struct bcm_voter *voter)
 		goto out;
 	}
 
-	list_for_each_entry_safe(bcm, bcm_tmp, &voter->commit_list, list)
+	list_for_each_entry_safe(bcm, bcm_tmp, &voter->commit_list, list) {
+		/* -EBUSY (solver mode): not applied, so don't dedupe against it */
+		bcm->amc_sent = !ret;
+		bcm->amc_x = bcm->vote_x[QCOM_ICC_BUCKET_AMC];
+		bcm->amc_y = bcm->vote_y[QCOM_ICC_BUCKET_AMC];
 		list_del_init(&bcm->list);
+	}
 
 	INIT_LIST_HEAD(&voter->commit_list);
 

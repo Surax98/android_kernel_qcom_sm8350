@@ -108,6 +108,9 @@ struct qcom_icc_bcm {
 	u64 vote_scale;
 	bool dirty;
 	bool keepalive;
+	bool amc_sent;	/* amc_x/amc_y hold the last AMC vote sent */
+	u64 amc_x;
+	u64 amc_y;
 	struct bcm_db aux_data;
 	struct list_head list;
 	struct list_head ws_list;
