@@ -1864,6 +1864,10 @@ static int slim_nextdefine_ch(struct slim_device *sb, u8 chan)
 		}
 	}
 
+	/* a zero rate would never leave the loop below */
+	if (!coeff)
+		return -EINVAL;
+
 	/* convert coeff to coeff-exponent */
 	exp = 0;
 	while (!done) {
