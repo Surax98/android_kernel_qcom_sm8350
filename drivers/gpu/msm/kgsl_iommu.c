@@ -2575,3 +2575,31 @@ static const struct kgsl_mmu_pt_ops iommu_pt_ops = {
 	.svm_range = kgsl_iommu_svm_range,
 	.addr_in_range = kgsl_iommu_addr_in_range,
 };
+
+/*
+ * KGSL uses the "qcom,kgsl-smmu-v2" platform device (clocks, regulator,
+ * context banks) without ever binding a driver to it, so its device links
+ * to the clock controllers never become active and their sync_state never
+ * runs: every clock the bootloader left on stays on and the SoC never
+ * reaches AOSS/CX sleep. Bind it to a no-op driver. Registered before
+ * adreno (link order), so it binds before KGSL adds devres to the device.
+ */
+static int kgsl_smmu_stub_probe(struct platform_device *pdev)
+{
+	return 0;
+}
+
+static const struct of_device_id kgsl_smmu_stub_match[] = {
+	{ .compatible = "qcom,kgsl-smmu-v2" },
+	{}
+};
+
+static struct platform_driver kgsl_smmu_stub_driver = {
+	.probe = kgsl_smmu_stub_probe,
+	.driver = {
+		.name = "kgsl-smmu-v2",
+		.of_match_table = kgsl_smmu_stub_match,
+		.suppress_bind_attrs = true,
+	},
+};
+builtin_platform_driver(kgsl_smmu_stub_driver);

@@ -3469,6 +3469,7 @@
 
 	tspp: msm_tspp@8880000 {
 		compatible = "qcom,msm_tspp";
+		status = "disabled"; /* no 5.4 driver; would block GCC sync_state */
 		reg = <0x088a7000 0x200>, /* MSM_TSIF0_PHYS */
 		      <0x088a8000 0x200>, /* MSM_TSIF1_PHYS */
 		      <0x088a9000 0x1000>, /* MSM_TSPP_PHYS  */
