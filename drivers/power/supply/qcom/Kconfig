@@ -31,6 +31,14 @@ config QPNP_FG_GEN3
 	  To compile this driver as a module, choose M here: the
 	  module will be called qpnp-fg-gen3-main.
 
+config LGE_THERMALD_NODES
+	bool "LGE thermal-engine charging current nodes"
+	depends on QPNP_SMB2=y
+	help
+	  /sys/devices/platform/lge-unified-nodes/thermald_{ibat,iusb,idc},
+	  written by LG's thermal-engine to limit charging current; votes on
+	  the SMB2 FCC/USB_ICL/DC_ICL votables.
+
 config QPNP_SMB2
 	tristate "SMB2 Battery Charger"
 	depends on MFD_SPMI_PMIC && IIO
