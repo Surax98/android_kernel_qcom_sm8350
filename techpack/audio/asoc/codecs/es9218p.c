@@ -1414,7 +1414,8 @@ static ssize_t set_forced_headset_type(struct kobject *kobj,
     es9218p_sabre_bypass2hifi();
 
     // When calling set to advanced or aux mode, reset avc volume register to 0
-    if(input_val >= 1) {
+    // (chip off: g_headset_type is applied by es9218_call_avc_check() at power-up)
+    if(input_val >= 1 && es9218_power_state >= ESS_PS_HIFI) {
         es9218_set_avc_volume(g_es9218_priv->i2c_client, 0);
     }
     return count;
