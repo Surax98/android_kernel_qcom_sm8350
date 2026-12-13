@@ -50,6 +50,14 @@ config QTI_BCL_PMIC5
 	  threshold input and notify the thermal core when the threshold is
 	  reached.
 
+config MSM_BCL_PERIPHERAL_CTL
+	bool "BCL driver for the PMI8998 FG BCL peripheral (qcom,msm-bcl-lmh)"
+	depends on SPMI && THERMAL_OF && QTI_THERMAL
+	help
+	  msm-4.9 driver for the PMI8998 fuel-gauge BCL: registers the
+	  battery current/voltage and state-of-charge sensors with the
+	  thermal framework and routes BCL events to LMh.
+
 config QTI_BCL_SOC_DRIVER
 	tristate "QTI Battery state of charge sensor driver"
 	depends on THERMAL_OF && POWER_SUPPLY && QTI_THERMAL

@@ -79,3 +79,10 @@ static struct thermal_governor thermal_gov_low_limits_floor = {
 	.throttle	= low_limits_throttle,
 };
 THERMAL_GOVERNOR_DECLARE(thermal_gov_low_limits_floor);
+
+/* msm-4.9 used the same logic for caps; 5.4 cdevs apply both via set_cur_state */
+static struct thermal_governor thermal_gov_low_limits_cap = {
+	.name		= "low_limits_cap",
+	.throttle	= low_limits_throttle,
+};
+THERMAL_GOVERNOR_DECLARE(thermal_gov_low_limits_cap);
