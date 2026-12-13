@@ -1858,6 +1858,14 @@ static int tavil_codec_enable_rx(struct snd_soc_dapm_widget *w,
 	switch (event) {
 	case SND_SOC_DAPM_POST_PMU:
 		dai->bus_down_in_recovery = false;
+		/*
+		 * A routing change on a running stream powers the RX before the
+		 * new BE got hw_params: with no rate yet, finish in hw_params.
+		 */
+		if (!dai->rate) {
+			dai->rx_cfg_pending = true;
+			break;
+		}
 		tavil_codec_enable_slim_port_intr(dai, component);
 		(void) tavil_codec_enable_slim_chmask(dai, true);
 		ret = wcd9xxx_cfg_slim_sch_rx(core, &dai->wcd9xxx_ch_list,
@@ -1865,6 +1873,10 @@ static int tavil_codec_enable_rx(struct snd_soc_dapm_widget *w,
 					      &dai->grph);
 		break;
 	case SND_SOC_DAPM_POST_PMD:
+		if (dai->rx_cfg_pending) {
+			dai->rx_cfg_pending = false;
+			break;
+		}
 		if (dsd_conf)
 			tavil_codec_mute_dsd(component, &dai->wcd9xxx_ch_list);
 
@@ -8969,6 +8981,16 @@ static int tavil_hw_params(struct snd_pcm_substream *substream,
 			return -EINVAL;
 		}
 		tavil->dai[dai->id].rate = params_rate(params);
+		if (tavil->dai[dai->id].rx_cfg_pending) {
+			struct wcd9xxx_codec_dai_data *d = &tavil->dai[dai->id];
+
+			d->rx_cfg_pending = false;
+			tavil_codec_enable_slim_port_intr(d, dai->component);
+			(void) tavil_codec_enable_slim_chmask(d, true);
+			ret = wcd9xxx_cfg_slim_sch_rx(tavil->wcd9xxx,
+					&d->wcd9xxx_ch_list, d->rate,
+					d->bit_width, &d->grph);
+		}
 		break;
 	case SNDRV_PCM_STREAM_CAPTURE:
 		if (dai->id != AIF4_MAD_TX)
