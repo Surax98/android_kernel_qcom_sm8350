@@ -343,6 +343,8 @@ static const char *power_state[] = {
 
 static unsigned int es9218_start = 0;
 static unsigned int es9218_power_state = ESS_PS_CLOSE;
+/* last "Es9218 Bypass" request: the HAL asked for the WCD (non-DAC) path */
+static bool es9218_wcd_bypass;
 static unsigned int es9218_is_amp_on = 0;
 static unsigned int es9218_bps = 16;
 static unsigned int es9218_rate = 48000;
@@ -2826,6 +2828,8 @@ static void es9218p_initialize_registers(unsigned int ess_mode)
 static int is_first_idle = 0;
 static void es9218_sabre_hifi_in_standby_work(struct work_struct *work)
 {
+    if (es9218_wcd_bypass)
+        return;
     mutex_lock(&g_es9218_priv->power_lock);
     pr_info("%s() enter - go to hifi mode from standy mode status:%s, bps : %d , rate : %d\n",
     __func__,
@@ -2867,6 +2871,8 @@ static void es9218_sabre_hifi_in_standby_work(struct work_struct *work)
 static void es9218_sabre_plug_headphone_on_work1(struct work_struct *work)
 {
     g_headset_type = forced_headset_type;
+    if (es9218_wcd_bypass)
+        return;
     // delayed work called by the wbhc plug in
     es9218p_sabre_hifi2lpb();
     es9218p_sabre_bypass2hifi();
@@ -2877,6 +2883,8 @@ static void es9218_sabre_plug_headphone_on_work1(struct work_struct *work)
 static void es9218_sabre_plug_headphone_on_work2(struct work_struct *work)
 {
     g_headset_type = forced_headset_type;
+    if (es9218_wcd_bypass)
+        return;
     // delayed work called by wcd direct thread pcm set
     es9218p_sabre_hifi2lpb();
     es9218p_sabre_bypass2hifi();
@@ -3750,6 +3758,12 @@ static int es9218_sabre_wcdon2bypass_put(struct snd_kcontrol *kcontrol,
     int ret = 0 ;
 
     mutex_lock(&g_es9218_priv->power_lock);
+
+    /*
+     * Keep the request: on every plug-in the driver moves to HiFi after
+     * 300 ms, which silences the jack when playback goes through the WCD.
+     */
+    es9218_wcd_bypass = ucontrol->value.integer.value[0] != 0;
 
     if ( es9218_power_state == ESS_PS_CLOSE) {
         pr_err("%s() : invalid state = %s\n", __func__, power_state[es9218_power_state]);
