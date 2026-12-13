@@ -11,8 +11,10 @@
  */
 
 
+/* Debug console UART: 5.4 has no console driver for it (SERIAL_MSM_GENI_CONSOLE off); an
+ * unbound consumer blocks gcc sync_state, keeping boot clocks + XO voted on in sleep. */
 &qupv3_se9_2uart {
-	status = "ok";
+	status = "disabled";
 };
 
 &qupv3_se8_spi {
