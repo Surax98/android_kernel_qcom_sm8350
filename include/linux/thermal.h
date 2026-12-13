@@ -35,6 +35,8 @@
 
 /* use value, which < 0K, to indicate an invalid/uninitialized temperature */
 #define THERMAL_TEMP_INVALID	-274000
+/* invalid temperature for zones that track low temperatures */
+#define THERMAL_TEMP_INVALID_LOW	274000
 
 /* Unit conversion macros */
 #define DECI_KELVIN_TO_CELSIUS(t)	({			\
@@ -331,6 +333,12 @@ struct thermal_zone_params {
 	 * 		Used by thermal zone drivers (default 0).
 	 */
 	int offset;
+
+	/*
+	 * @tracks_low:	trips are violated at or below their temperature and
+	 *		cleared above temperature + hysteresis (cold zones).
+	 */
+	bool tracks_low;
 };
 
 struct thermal_genl_event {

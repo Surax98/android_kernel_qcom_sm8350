@@ -142,6 +142,12 @@ config THERMAL_GOV_USER_SPACE
 	help
 	  Enable this to let the user space manage the platform thermals.
 
+config THERMAL_GOV_LOW_LIMITS
+	bool "Low limits floor thermal governor"
+	help
+	  Governor for "tracks-low" zones: applies cooling device floors
+	  (voltage/frequency minimums) while a zone is at or below its trip.
+
 config THERMAL_GOV_POWER_ALLOCATOR
 	bool "Power allocator thermal governor"
 	help
