@@ -93,6 +93,8 @@
 
 	bootlog {
 		compatible = "bootlog";
+		/* LK log after the ramoops console+pmsg zones (4.9: mem-address + mem-size + console-size) */
+		reg = <0xb00c0000 0x20000>;
 	};
 
 	lge,monitor-thermal {

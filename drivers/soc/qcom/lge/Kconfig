@@ -273,3 +273,10 @@ config MACH_SDM845_STYLE3LM_DCM_JP
 	  Support for the Qualcomm SDM845 STYLE3LM_DCM_JP device.
 
 endmenu
+
+config LGE_BOOTLOADER_LOG
+	bool "LGE bootloader log"
+	depends on MACH_LGE && PROC_FS
+	help
+	  Expose the log LG's bootloader leaves in RAM (DT node "bootlog")
+	  as /proc/lk_log.
