@@ -133,6 +133,13 @@ config QTI_CPU_FLOOR_COOLING_DEVICE
 	  Places a minimum frequency on a CPU cluster while a low-temperature
 	  (tracks-low) thermal zone is violated (qcom,cpu-floor-cdev).
 
+config LGE_VTS_SENSOR
+	bool "LGE virtual temperature sensor (VTS)"
+	depends on THERMAL_OF && PROC_FS
+	help
+	  Weighted sum of board thermistor zones (vts-virt-therm), also
+	  exposed at /proc/lge_power/adc/vts for LG's thermal-engine.
+
 config REGULATOR_COOLING_DEVICE
 	tristate "Regulator voltage floor cooling device"
 	depends on REGULATOR && THERMAL_OF

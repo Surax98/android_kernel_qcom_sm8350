@@ -308,3 +308,21 @@
 &smb1355_1 {
 	status = "disabled";
 };
+
+&soc {
+	/* judyln VTS from msm-4.9 qti_virtual_sensor: -0.15 * xo + 0.87 * quiet + 6.85 C */
+	lge_vts: lge,vts {
+		compatible = "lge,vts-sensor";
+		#thermal-sensor-cells = <0>;
+		lge,sensors = "xo-therm-adc", "quiet-therm-adc";
+		lge,coefficients = <(-15) 87>;
+		lge,offset = <685000>;
+		lge,denominator = <100>;
+	};
+};
+
+&thermal_zones {
+	vts-virt-therm {
+		thermal-sensors = <&lge_vts>;
+	};
+};
