@@ -73,6 +73,29 @@ static struct rpmh_ctrlr *get_rpmh_ctrlr(const struct device *dev)
 	return &drv->client;
 }
 
+/* Debug: when set, the next rpmh_flush() logs the sleep/wake sets it sends, then clears. */
+static bool flush_debug;
+module_param(flush_debug, bool, 0644);
+
+static void rpmh_dump_sleep_wake(struct rpmh_ctrlr *ctrlr)
+{
+	struct batch_cache_req *req;
+	struct cache_req *p;
+	int i, j;
+
+	list_for_each_entry(req, &ctrlr->batch_cache, list)
+		for (i = 0; i < req->count; i++) {
+			const struct tcs_request *m = &req->rpm_msgs[i].msg;
+
+			for (j = 0; j < m->num_cmds; j++)
+				pr_info("rpmh-dbg batch st=%d a:%#x d:%#x\n", m->state,
+					m->cmds[j].addr, m->cmds[j].data);
+		}
+	list_for_each_entry(p, &ctrlr->cache, list)
+		pr_info("rpmh-dbg cache a:%#x s:%#x w:%#x\n",
+			p->addr, p->sleep_val, p->wake_val);
+}
+
 static int check_ctrlr_state(struct rpmh_ctrlr *ctrlr, enum rpmh_state state)
 {
 	int ret = 0;
@@ -579,6 +602,11 @@ int rpmh_flush(const struct device *dev)
 	do {
 		ret = rpmh_rsc_invalidate(ctrlr_to_drv(ctrlr));
 	} while (ret == -EAGAIN);
+
+	if (unlikely(flush_debug)) {
+		flush_debug = false;
+		rpmh_dump_sleep_wake(ctrlr);
+	}
 
 	/* First flush the cached batch requests */
 	ret = flush_batch(ctrlr);
