@@ -176,7 +176,15 @@ static const struct stats_config rpmh_data = {
 	.appended_stats_avail = false,
 };
 
+/* SDM845 AOSS keeps only aosd and cxsd */
+static const struct stats_config rpmh_sdm845_data = {
+	.offset_addr = 0x4,
+	.num_records = 2,
+	.appended_stats_avail = false,
+};
+
 static const struct of_device_id soc_sleep_stats_table[] = {
+	{ .compatible = "qcom,sdm845-rpmh-sleep-stats", .data = &rpmh_sdm845_data},
 	{ .compatible = "qcom,rpm-sleep-stats", .data = &rpm_data},
 	{ .compatible = "qcom,rpmh-sleep-stats", .data = &rpmh_data},
 	{ .compatible = "qcom,legacy-rpm-sleep-stats", .data = &legacy_rpm_data},
