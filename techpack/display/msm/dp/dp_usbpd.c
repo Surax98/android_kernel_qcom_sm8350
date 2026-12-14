@@ -69,6 +69,15 @@ struct dp_usbpd_private {
 	struct dp_usbpd dp_usbpd;
 	enum dp_usbpd_alt_mode alt_mode;
 	u32 dp_usbpd_config;
+	/*
+	 * Configure (SS lane release + PHY/host init) takes ~150 ms; run it
+	 * and attention off the PD state machine, which must keep answering
+	 * the partner (an unanswered Soft_Reset escalates to Hard Reset).
+	 * Ordered so attention never overtakes configure.
+	 */
+	struct workqueue_struct *wq;
+	struct work_struct configure_work;
+	struct work_struct attention_work;
 };
 
 static const char *dp_usbpd_pin_name(u8 pin)
@@ -264,6 +273,9 @@ static void dp_usbpd_disconnect_cb(struct usbpd_svid_handler *hdlr)
 		return;
 	}
 
+	cancel_work_sync(&pd->attention_work);
+	cancel_work_sync(&pd->configure_work);
+
 	pd->alt_mode = DP_USBPD_ALT_MODE_NONE;
 	pd->dp_usbpd.base.alt_mode_cfg_done = false;
 	DP_DEBUG("\n");
@@ -374,6 +386,29 @@ static int dp_usbpd_get_ss_lanes(struct dp_usbpd_private *pd)
 	return rc;
 }
 
+static void dp_usbpd_configure_work(struct work_struct *work)
+{
+	struct dp_usbpd_private *pd = container_of(work,
+			struct dp_usbpd_private, configure_work);
+
+	if (dp_usbpd_get_ss_lanes(pd)) {
+		DP_ERR("failed to get SuperSpeed lanes\n");
+		return;
+	}
+
+	if (pd->dp_cb && pd->dp_cb->configure)
+		pd->dp_cb->configure(pd->dev);
+}
+
+static void dp_usbpd_attention_work(struct work_struct *work)
+{
+	struct dp_usbpd_private *pd = container_of(work,
+			struct dp_usbpd_private, attention_work);
+
+	if (pd->dp_cb && pd->dp_cb->attention)
+		pd->dp_cb->attention(pd->dev);
+}
+
 static void dp_usbpd_response_cb(struct usbpd_svid_handler *hdlr, u8 cmd,
 				enum usbpd_svdm_cmd_type cmd_type,
 				const u32 *vdos, int num_vdos)
@@ -419,9 +454,7 @@ static void dp_usbpd_response_cb(struct usbpd_svid_handler *hdlr, u8 cmd,
 			break;
 		}
 
-		if (pd->dp_cb && pd->dp_cb->attention)
-			pd->dp_cb->attention(pd->dev);
-
+		queue_work(pd->wq, &pd->attention_work);
 		break;
 	case DP_USBPD_VDM_STATUS:
 		pd->vdo = *vdos;
@@ -443,14 +476,7 @@ static void dp_usbpd_response_cb(struct usbpd_svid_handler *hdlr, u8 cmd,
 		pd->dp_usbpd.base.orientation =
 			usbpd_get_plug_orientation(pd->pd);
 
-		rc = dp_usbpd_get_ss_lanes(pd);
-		if (rc) {
-			DP_ERR("failed to get SuperSpeed lanes\n");
-			break;
-		}
-
-		if (pd->dp_cb && pd->dp_cb->configure)
-			pd->dp_cb->configure(pd->dev);
+		queue_work(pd->wq, &pd->configure_work);
 		break;
 	default:
 		DP_ERR("unknown cmd: %d\n", cmd);
@@ -602,6 +628,15 @@ struct dp_hpd *dp_usbpd_get(struct device *dev, struct dp_hpd_cb *cb)
 	usbpd->svid_handler = svid_handler;
 	usbpd->dp_cb = cb;
 
+	usbpd->wq = alloc_ordered_workqueue("dp_usbpd", WQ_HIGHPRI);
+	if (!usbpd->wq) {
+		devm_kfree(dev, usbpd);
+		rc = -ENOMEM;
+		goto error;
+	}
+	INIT_WORK(&usbpd->configure_work, dp_usbpd_configure_work);
+	INIT_WORK(&usbpd->attention_work, dp_usbpd_attention_work);
+
 	dp_usbpd = &usbpd->dp_usbpd;
 	dp_usbpd->base.simulate_connect = dp_usbpd_simulate_connect;
 	dp_usbpd->base.simulate_attention = dp_usbpd_simulate_attention;
@@ -625,6 +660,7 @@ void dp_usbpd_put(struct dp_hpd *dp_hpd)
 	usbpd = container_of(dp_usbpd, struct dp_usbpd_private, dp_usbpd);
 
 	usbpd_unregister_svid(usbpd->pd, &usbpd->svid_handler);
+	destroy_workqueue(usbpd->wq);
 
 	devm_kfree(usbpd->dev, usbpd);
 }
