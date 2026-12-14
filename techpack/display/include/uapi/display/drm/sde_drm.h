@@ -557,8 +557,11 @@ struct drm_msm_ext_hdr_properties {
 	__u32 hdr_max_luminance;      /* Max luminance */
 	__u32 hdr_avg_luminance;      /* Avg luminance */
 	__u32 hdr_min_luminance;      /* Min Luminance */
-
-	__u32 hdr_plus_supported;     /* HDR10+ supported */
+	/*
+	 * No hdr_plus_supported: judyln's prebuilt libsdedrm.so embeds this
+	 * struct in DRMConnectorInfo with the 4.9 (24-byte) layout, and the
+	 * source-built HWC must agree with it on every following field.
+	 */
 };
 
 /* HDR WRGB x and y index */
