@@ -128,6 +128,9 @@ struct qusb_phy {
 	bool			cable_connected;
 	bool			suspended;
 	bool			dpdm_enable;
+	/* regulator vote held by the init/suspend/resume path (dpdm has its own) */
+	bool			sus_power;
+	bool			clocks_on;
 
 	struct regulator_desc	dpdm_rdesc;
 	struct regulator_dev	*dpdm_rdev;
@@ -153,6 +156,10 @@ struct qusb_phy {
 static void qusb_phy_enable_clocks(struct qusb_phy *qphy, bool on)
 {
 	dev_dbg(qphy->phy.dev, "%s(): on:%d\n", __func__, on);
+
+	if (qphy->clocks_on == on)
+		return;
+	qphy->clocks_on = on;
 
 	if (on) {
 		clk_prepare_enable(qphy->ref_clk_src);
@@ -568,6 +575,17 @@ static void qusb_phy_host_init(struct usb_phy *phy)
 		dev_err(phy->dev, "QUSB PHY PLL LOCK fails:%x\n", reg);
 }
 
+static void qusb_phy_hold_power(struct qusb_phy *qphy, bool on)
+{
+	if (qphy->sus_power == on)
+		return;
+
+	if (on ? qusb_phy_enable_power(qphy) : qusb_phy_disable_power(qphy))
+		return;
+
+	qphy->sus_power = on;
+}
+
 static int qusb_phy_init(struct usb_phy *phy)
 {
 	struct qusb_phy *qphy = container_of(phy, struct qusb_phy, phy);
@@ -580,6 +598,10 @@ static int qusb_phy_init(struct usb_phy *phy)
 		dev_err(qphy->phy.dev, "eud is enabled\n");
 		return 0;
 	}
+
+	/* 4.9 powered the PHY here; host start can reach init unpowered */
+	qusb_phy_hold_power(qphy, true);
+	qusb_phy_enable_clocks(qphy, true);
 
 	qusb_phy_reset(qphy);
 
@@ -677,8 +699,7 @@ static void qusb_phy_shutdown(struct usb_phy *phy)
 
 	dev_dbg(phy->dev, "%s\n", __func__);
 
-	qusb_phy_disable_power(qphy);
-
+	qusb_phy_hold_power(qphy, false);
 }
 
 static u32 qusb_phy_get_linestate(struct qusb_phy *qphy)
@@ -709,6 +730,13 @@ static int qusb_phy_set_suspend(struct usb_phy *phy, int suspend)
 	if (qphy->suspended == suspend) {
 		if (qphy->phy.flags & PHY_SUS_OVERRIDE)
 			goto suspend;
+
+		/* drop what qusb_phy_init() took while marked suspended */
+		if (suspend && !qphy->cable_connected &&
+		    !(qphy->phy.flags & EUD_SPOOF_DISCONNECT)) {
+			qusb_phy_enable_clocks(qphy, false);
+			qusb_phy_hold_power(qphy, false);
+		}
 
 		dev_dbg(phy->dev, "%s: USB PHY is already suspended\n",
 								__func__);
@@ -768,7 +796,7 @@ suspend:
 					qphy->base + qphy->phy_reg[INTR_CTRL]);
 				qusb_phy_reset(qphy);
 				qusb_phy_enable_clocks(qphy, false);
-				qusb_phy_disable_power(qphy);
+				qusb_phy_hold_power(qphy, false);
 			}
 		}
 		qphy->suspended = true;
@@ -801,7 +829,7 @@ suspend:
 				wmb();
 			}
 		} else { /* Cable connect case */
-			qusb_phy_enable_power(qphy);
+			qusb_phy_hold_power(qphy, true);
 			qusb_phy_enable_clocks(qphy, true);
 		}
 		qphy->suspended = false;
@@ -838,6 +866,7 @@ static int qusb_phy_notify_disconnect(struct usb_phy *phy,
 static enum usb_charger_type usb_phy_drive_dp_pulse(struct usb_phy *phy)
 {
 	struct qusb_phy *qphy = container_of(phy, struct qusb_phy, phy);
+	bool clocks_were_on = qphy->clocks_on;
 	int ret;
 
 	ret = qusb_phy_enable_power(qphy);
@@ -879,7 +908,8 @@ static enum usb_charger_type usb_phy_drive_dp_pulse(struct usb_phy *phy)
 
 	msleep(20);
 
-	qusb_phy_enable_clocks(qphy, false);
+	if (!clocks_were_on)
+		qusb_phy_enable_clocks(qphy, false);
 	ret = qusb_phy_disable_power(qphy);
 	if (ret < 0) {
 		dev_dbg(qphy->phy.dev,
