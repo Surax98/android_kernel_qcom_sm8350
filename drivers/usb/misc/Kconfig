@@ -275,3 +275,11 @@ config USB_REDRIVER_NB7VPQ904M
 	select USB_REDRIVER
 	help
 	  Say Y here if you want to support USB super speed re-driver NB7VPQ904M.
+
+config LGE_USB_SBU_SWITCH
+	bool "LGE USB Type-C CC/SBU protection switch driver"
+	depends on OF && GPIOLIB
+	help
+	  Driver for the FUSB252 CC/SBU protection switch on LG SDM845
+	  phones (judyln). It has to be enabled for the DisplayPort AUX
+	  channel to reach the USB-C SBU pins.

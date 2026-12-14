@@ -23,6 +23,7 @@
 #include <linux/extcon-provider.h>
 #include <linux/usb/typec.h>
 #include <linux/usb/usbpd.h>
+#include <linux/usb/lge_sbu_switch.h>
 #include "usbpd.h"
 
 enum usbpd_state {
@@ -458,6 +459,10 @@ struct usbpd {
 	u8			next_tx_chunk;
 
 	struct typec_capability	typec_caps;
+#ifdef CONFIG_LGE_USB_SBU_SWITCH
+	struct lge_sbu_switch_desc	sbu_desc;
+	struct lge_sbu_switch_instance	*sbu_inst;
+#endif
 	struct typec_port	*typec_port;
 	struct typec_partner	*partner;
 	struct typec_partner_desc partner_desc;
@@ -2153,6 +2158,9 @@ static int usbpd_startup_common(struct usbpd *pd,
 		}
 
 		pd->pd_phy_opened = true;
+#ifdef CONFIG_LGE_USB_SBU_SWITCH
+		lge_sbu_switch_get(pd->sbu_inst, LGE_SBU_SWITCH_FLAG_SBU_AUX);
+#endif
 	}
 
 	return 0;
@@ -3453,6 +3461,9 @@ static void handle_disconnect(struct usbpd *pd)
 	if (pd->pd_phy_opened) {
 		pd->pdphy_ops->close();
 		pd->pd_phy_opened = false;
+#ifdef CONFIG_LGE_USB_SBU_SWITCH
+		lge_sbu_switch_put(pd->sbu_inst, LGE_SBU_SWITCH_FLAG_SBU_AUX);
+#endif
 	}
 
 	pd->in_pr_swap = false;
@@ -4842,6 +4853,20 @@ struct usbpd *usbpd_create(struct device *parent,
 	init_completion(&pd->is_ready);
 	init_completion(&pd->tx_chunk_request);
 
+#ifdef CONFIG_LGE_USB_SBU_SWITCH
+	/* FUSB252 must be enabled for DP AUX to reach the SBU pins */
+	pd->sbu_desc.flags = LGE_SBU_SWITCH_FLAG_SBU_AUX |
+		LGE_SBU_SWITCH_FLAG_SBU_IDLE;
+	pd->sbu_inst = devm_lge_sbu_switch_instance_register(&pd->dev,
+							&pd->sbu_desc);
+	if (IS_ERR_OR_NULL(pd->sbu_inst)) {
+		ret = pd->sbu_inst ? PTR_ERR(pd->sbu_inst) : -EPROBE_DEFER;
+		pd->sbu_inst = NULL;
+		goto del_inst;
+	}
+	lge_sbu_switch_get(pd->sbu_inst, LGE_SBU_SWITCH_FLAG_SBU_IDLE);
+#endif
+
 	pd->psy_nb.notifier_call = psy_changed;
 	ret = power_supply_reg_notifier(&pd->psy_nb);
 	if (ret)
@@ -4853,6 +4878,10 @@ struct usbpd *usbpd_create(struct device *parent,
 	return pd;
 
 del_inst:
+#ifdef CONFIG_LGE_USB_SBU_SWITCH
+	if (pd->sbu_inst)
+		devm_lge_sbu_switch_instance_unregister(&pd->dev, pd->sbu_inst);
+#endif
 	list_del(&pd->instance);
 put_psy:
 	power_supply_put(pd->usb_psy);
@@ -4876,6 +4905,10 @@ void usbpd_destroy(struct usbpd *pd)
 	if (!pd)
 		return;
 
+#ifdef CONFIG_LGE_USB_SBU_SWITCH
+	if (pd->sbu_inst)
+		devm_lge_sbu_switch_instance_unregister(&pd->dev, pd->sbu_inst);
+#endif
 	list_del(&pd->instance);
 	power_supply_unreg_notifier(&pd->psy_nb);
 	power_supply_put(pd->usb_psy);
