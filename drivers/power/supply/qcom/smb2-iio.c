@@ -50,6 +50,8 @@ int smb2_iio_get_prop(struct smb_charger *chg, int channel, int *val)
 		break;
 	case PSY_IIO_TYPEC_SRC_RP:
 		rc = smblib_get_prop_typec_select_rp(chg, &pval);
+		if (!rc)
+			*val = pval.intval;
 		break;
 	case PSY_IIO_PD_ALLOWED:
 		rc = smblib_get_prop_pd_allowed(chg, val);
@@ -59,9 +61,13 @@ int smb2_iio_get_prop(struct smb_charger *chg, int channel, int *val)
 		break;
 	case PSY_IIO_USB_INPUT_CURRENT_SETTLED:
 		rc = smblib_get_prop_input_current_settled(chg, &pval);
+		if (!rc)
+			*val = pval.intval;
 		break;
 	case PSY_IIO_INPUT_CURRENT_NOW:
 		rc = smblib_get_prop_usb_current_now(chg, &pval);
+		if (!rc)
+			*val = pval.intval;
 		break;
 	case PSY_IIO_BOOST_CURRENT:
 		*val = chg->boost_current_ua;
@@ -83,6 +89,8 @@ int smb2_iio_get_prop(struct smb_charger *chg, int channel, int *val)
 		break;
 	case PSY_IIO_PR_SWAP:
 		rc = smblib_get_prop_pr_swap_in_progress(chg, &pval);
+		if (!rc)
+			*val = pval.intval;
 		break;
 	case PSY_IIO_PD_VOLTAGE_MAX:
 		*val = chg->voltage_max_uv;
@@ -141,11 +149,16 @@ int smb2_iio_get_prop(struct smb_charger *chg, int channel, int *val)
 			pr_err("Couldn't get usb present rc=%d\n", rc);
 
 		rc = -ENODATA;
-		if (pval.intval)
+		if (pval.intval) {
 			rc = smblib_get_prop_charger_temp(chg, &pval);
+			if (!rc)
+				*val = pval.intval;
+		}
 		break;
 	case PSY_IIO_CHARGER_TEMP_MAX:
 		rc = smblib_get_prop_charger_temp_max(chg, &pval);
+		if (!rc)
+			*val = pval.intval;
 		break;
 	case PSY_IIO_SW_JEITA_ENABLED:
 		*val = chg->sw_jeita_enabled;
