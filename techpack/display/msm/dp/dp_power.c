@@ -467,6 +467,19 @@ static void dp_power_set_gpio(struct dp_power_private *power, bool flip)
 	struct dss_module_power *mp = &power->parser->mp[DP_CORE_PM];
 	struct dss_gpio *config = mp->gpio_config;
 
+	if (power->parser->gpio_aux_switch) {
+		/* LG judy (4.9 lge_dp_power_set_gpio): select, settle, enable */
+		struct dss_gpio *en = &config[DP_GPIO_AUX_ENABLE];
+		struct dss_gpio *sel = &config[DP_GPIO_AUX_SEL];
+
+		sel->value = flip;
+		gpio_direction_output(sel->gpio, sel->value);
+		usleep_range(30000, 30100);
+		gpio_direction_output(en->gpio, en->value);
+		DP_DEBUG("aux-sel %d, aux-en %d\n", sel->value, en->value);
+		return;
+	}
+
 	for (i = 0; i <= DP_GPIO_CMN_MAX; i++) {
 		if (dp_power_find_gpio(config->gpio_name, "aux-sel"))
 			config->value = flip;
