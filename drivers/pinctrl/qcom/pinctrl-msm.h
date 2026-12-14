@@ -175,6 +175,7 @@ struct msm_pinctrl_soc_data {
 	const int *reserved_gpios;
 	const struct msm_gpio_wakeirq_map *wakeirq_map;
 	unsigned int nwakeirq_map;
+	bool wakeirq_dual_edge_errata;
 	unsigned int *no_wake_gpios;
 	unsigned int n_no_wake_gpios;
 	struct pinctrl_qup *qup_regs;

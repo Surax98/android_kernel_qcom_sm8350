@@ -7,6 +7,7 @@ config PINCTRL_MSM
 	select PINCONF
 	select GENERIC_PINCONF
 	select GPIOLIB_IRQCHIP
+	select IRQ_FASTEOI_HIERARCHY_HANDLERS
 	help
           This is Qualcomm Technologies, Inc msm platform TLMM
 	  generic driver. This provides interfaces to chipset specific
