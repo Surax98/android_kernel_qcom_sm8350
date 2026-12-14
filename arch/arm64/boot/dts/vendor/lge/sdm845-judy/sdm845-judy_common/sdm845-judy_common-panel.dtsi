@@ -498,6 +498,8 @@
 	qcom,aux-en-gpio = <&tlmm 43 0>;
 	qcom,aux-sel-gpio = <&tlmm 69 0>;
 	qcom,usbplug-cc-gpio = <&tlmm 38 0>;
+	/* lets dp_usbpd wait for dwc3 to release the SS lanes */
+	usb-controller = <&usb0>;
 };
 
 

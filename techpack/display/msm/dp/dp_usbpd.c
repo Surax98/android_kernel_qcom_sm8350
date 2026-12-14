@@ -8,6 +8,8 @@
 #include <linux/device.h>
 #include <linux/delay.h>
 #include <linux/of.h>
+#include <linux/of_platform.h>
+#include <linux/usb/dwc3-msm.h>
 
 #include "dp_usbpd.h"
 #include "dp_debug.h"
@@ -310,6 +312,34 @@ end:
 }
 
 
+/*
+ * The PD engine releases the SS lanes asynchronously (extcon -> dwc3
+ * workqueue). If dwc3 suspends the QMP PHY after DP has programmed it,
+ * the PHY is switched back to USB3 mode. 4.9 used extcon_blocking_sync;
+ * dwc3_msm_release_ss_lane() drains that work, so call it before DP
+ * configures the PHY.
+ */
+static void dp_usbpd_sync_usb_lanes(struct dp_usbpd_private *pd)
+{
+	struct device_node *usb_node;
+	struct platform_device *usb_pdev;
+	int rc;
+
+	usb_node = of_parse_phandle(pd->dev->of_node, "usb-controller", 0);
+	if (!usb_node)
+		return;
+
+	usb_pdev = of_find_device_by_node(usb_node);
+	of_node_put(usb_node);
+	if (!usb_pdev)
+		return;
+
+	rc = dwc3_msm_release_ss_lane(&usb_pdev->dev, false);
+	if (rc)
+		DP_WARN("dwc3 ss lane release failed: %d\n", rc);
+	platform_device_put(usb_pdev);
+}
+
 static int dp_usbpd_get_ss_lanes(struct dp_usbpd_private *pd)
 {
 	int rc = 0;
@@ -336,6 +366,9 @@ static int dp_usbpd_get_ss_lanes(struct dp_usbpd_private *pd)
 			msleep(20);
 			timeout--;
 		}
+
+		if (!rc)
+			dp_usbpd_sync_usb_lanes(pd);
 	}
 
 	return rc;
