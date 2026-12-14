@@ -6,6 +6,7 @@
 
 #include <linux/completion.h>
 #include <linux/delay.h>
+#include <linux/gpio/consumer.h>
 #include <linux/hrtimer.h>
 #include <linux/ipc_logging.h>
 #include <linux/iio/consumer.h>
@@ -4874,6 +4875,25 @@ struct usbpd *usbpd_create(struct device *parent,
 	}
 	lge_sbu_switch_get(pd->sbu_inst, LGE_SBU_SWITCH_FLAG_SBU_IDLE);
 #endif
+
+	/*
+	 * LG judy: this GPIO routes the SBU pins to the debug UART when high
+	 * and to DP AUX when low. 4.9 drove it low at probe; without that it
+	 * keeps the bootloader state and DP AUX never reaches the connector.
+	 */
+	{
+		struct gpio_desc *uart_sel = devm_gpiod_get_optional(parent,
+					"lge,uart-sbu-sel", GPIOD_ASIS);
+
+		if (IS_ERR(uart_sel)) {
+			usbpd_err(&pd->dev, "uart-sbu-sel gpio: %ld\n",
+					PTR_ERR(uart_sel));
+		} else if (uart_sel) {
+			usbpd_info(&pd->dev, "uart-sbu-sel was %d, routing SBU to DP AUX\n",
+					gpiod_get_value(uart_sel));
+			gpiod_direction_output(uart_sel, 0);
+		}
+	}
 
 	pd->psy_nb.notifier_call = psy_changed;
 	ret = power_supply_reg_notifier(&pd->psy_nb);
