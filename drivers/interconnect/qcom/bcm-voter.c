@@ -267,6 +267,7 @@ int qcom_icc_bcm_voter_commit(struct bcm_voter *voter)
 	struct qcom_icc_bcm *bcm_tmp;
 	int commit_idx[MAX_VCD];
 	struct tcs_cmd cmds[MAX_BCMS];
+	bool deduped = false;
 	int ret = 0;
 
 	if (!voter)
@@ -286,8 +287,10 @@ int qcom_icc_bcm_voter_commit(struct bcm_voter *voter)
 	list_for_each_entry_safe(bcm, bcm_tmp, &voter->commit_list, list)
 		if (bcm->amc_sent &&
 		    bcm->amc_x == bcm->vote_x[QCOM_ICC_BUCKET_AMC] &&
-		    bcm->amc_y == bcm->vote_y[QCOM_ICC_BUCKET_AMC])
+		    bcm->amc_y == bcm->vote_y[QCOM_ICC_BUCKET_AMC]) {
 			list_del_init(&bcm->list);
+			deduped = true;
+		}
 
 	/*
 	 * Pre sort the BCMs based on VCD for ease of generating a command list
@@ -304,7 +307,14 @@ int qcom_icc_bcm_voter_commit(struct bcm_voter *voter)
 	 * based on VCD.
 	 */
 	tcs_list_gen(voter, QCOM_ICC_BUCKET_AMC, cmds, commit_idx);
-	if (!commit_idx[0] && list_empty(&voter->ws_list))
+	/*
+	 * Only touch the sleep/wake sets when one of this voter's own BCMs
+	 * changed. A provider commits all of its voters on every vote, so the
+	 * old ws_list test let each HLOS vote on mc_virt/mem_noc/mmss_noc
+	 * invalidate the display RSC's sleep/wake TCSes in hardware (with no
+	 * flush after), under the RSC sequencer while it is in solver mode.
+	 */
+	if (!commit_idx[0] && !deduped)
 		goto out;
 
 	ret = rpmh_invalidate(voter->dev);
