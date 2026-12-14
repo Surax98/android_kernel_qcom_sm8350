@@ -2061,9 +2061,13 @@ static inline void rx_msg_cleanup(struct usbpd *pd)
 /* For PD 3.0, check SinkTxOk before allowing initiating AMS */
 static inline bool is_sink_tx_ok(struct usbpd *pd)
 {
-	if (pd->spec_rev == USBPD_REV_30)
-		return pd->typec_mode == QTI_POWER_SUPPLY_TYPEC_SOURCE_HIGH;
-
+	/*
+	 * PMI8998 (smb2) raises no Type-C interrupt when the source flips Rp
+	 * between SinkTxNG and SinkTxOk mid-contract, so typec_mode stays at
+	 * the attach-time value and a sink that attached during the source's
+	 * AMS (Rp 1.5A) would never transmit: DP discovery never starts and
+	 * the partner Soft_Resets in a loop. LG's 4.9 PE never gated on it.
+	 */
 	return true;
 }
 
@@ -2206,6 +2210,9 @@ static void enter_state_src_startup(struct usbpd *pd)
 	if (usbpd_startup_common(pd, &phy_params))
 		return;
 
+	/* PD 2.0 only as a source, see src_startup_wait_for_vdm_resp */
+	pd->spec_rev = USBPD_REV_20;
+
 	if (pd->in_pr_swap) {
 		pd->in_pr_swap = false;
 		val.intval = 0;
@@ -2263,10 +2270,11 @@ static void handle_state_src_startup_wait_for_vdm_resp(struct usbpd *pd,
 		ms -= SENDER_RESPONSE_TIME;
 
 	/*
-	 * Emarker may have negotiated down to rev 2.0.
-	 * Reset to 3.0 to begin SOP communication with sink
+	 * Support only PD 2.0 as a source (as LG/Qualcomm 4.9 did): PMI8998
+	 * cannot present Rp 3A, so under PD 3.0 the sink would never see
+	 * SinkTxOk and could never send Attention (DP HPD).
 	 */
-	pd->spec_rev = USBPD_REV_30;
+	pd->spec_rev = USBPD_REV_20;
 
 	pd->current_state = PE_SRC_SEND_CAPABILITIES;
 	kick_sm(pd, ms);
