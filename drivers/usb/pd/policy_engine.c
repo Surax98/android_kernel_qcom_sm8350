@@ -931,6 +931,14 @@ static int pd_eval_src_caps(struct usbpd *pd)
 				break;
 			}
 		}
+
+		/*
+		 * Downgrade to PD 2.0 if no PPS, as LG/Qualcomm 4.9 did: under
+		 * PD 3.0 some DP monitors Soft_Reset ~35 ms after every
+		 * SNK_Ready once DP Configure is done and never send Attention.
+		 */
+		if (!pps_found)
+			pd->spec_rev = USBPD_REV_20;
 	}
 
 	val.intval = pps_found ?
