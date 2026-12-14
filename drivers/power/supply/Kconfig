@@ -610,6 +610,14 @@ config CHARGER_BQ25890
 	help
 	  Say Y to enable support for the TI BQ25890 battery charger.
 
+config CHARGER_IDTP9222
+	bool "IDT P9222 Qi wireless charging receiver (LG judyln)"
+	depends on I2C && OF_GPIO && QPNP_SMB2
+	help
+	  Configures the IDT P9222 wireless power receiver that feeds the
+	  PMI8998 DCIN: FOD tables, 5 W / 9 W input current, charge status
+	  and end-of-power-transfer packets, and a "wireless" power supply.
+
 config CHARGER_SMB347
 	tristate "Summit Microelectronics SMB347 Battery Charger"
 	depends on I2C

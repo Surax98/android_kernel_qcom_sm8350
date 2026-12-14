@@ -7,6 +7,9 @@
  *
  * Write a limit in mA (0 blocks charging); anything else (e.g. -1) releases.
  *
+ * thermald_vdc: wireless charging voltage cap in mV (9000 / 5000; <= 0
+ * releases), forwarded to the "wireless" supply VOLTAGE_MAX as on 4.9.
+ *
  * charging_enable: 0 stops battery charging while the system keeps running
  * from the charger (CHG_DISABLE vote, as 4.9's battery_charging_enabled);
  * used by the LineageOS health HAL charging control.
@@ -15,6 +18,7 @@
 #include <linux/kernel.h>
 #include <linux/platform_device.h>
 #include <linux/pmic-voter.h>
+#include <linux/power_supply.h>
 #include <linux/sysfs.h>
 
 #define THERMALD_VOTER "LGE_THERMALD_VOTER"
@@ -96,8 +100,41 @@ static ssize_t charging_enable_store(struct device *dev,
 }
 static DEVICE_ATTR_RW(charging_enable);
 
+static ssize_t thermald_vdc_show(struct device *dev,
+				 struct device_attribute *attr, char *buf)
+{
+	struct power_supply *psy = power_supply_get_by_name("wireless");
+	union power_supply_propval val = { 0 };
+
+	if (psy) {
+		power_supply_get_property(psy, POWER_SUPPLY_PROP_VOLTAGE_MAX, &val);
+		power_supply_put(psy);
+	}
+	return scnprintf(buf, PAGE_SIZE, "%d\n", val.intval);
+}
+
+static ssize_t thermald_vdc_store(struct device *dev,
+				  struct device_attribute *attr,
+				  const char *buf, size_t size)
+{
+	struct power_supply *psy = power_supply_get_by_name("wireless");
+	union power_supply_propval val;
+	int rc;
+
+	if (!psy)
+		return -ENODEV;
+	rc = kstrtoint(buf, 10, &val.intval);
+	if (!rc)
+		rc = power_supply_set_property(psy, POWER_SUPPLY_PROP_VOLTAGE_MAX,
+					       &val);
+	power_supply_put(psy);
+	return rc ? rc : size;
+}
+static DEVICE_ATTR_RW(thermald_vdc);
+
 static struct attribute *thermald_attrs[] = {
 	&dev_attr_charging_enable.attr,
+	&dev_attr_thermald_vdc.attr,
 	&thermald_nodes[0].attr.attr,
 	&thermald_nodes[1].attr.attr,
 	&thermald_nodes[2].attr.attr,
