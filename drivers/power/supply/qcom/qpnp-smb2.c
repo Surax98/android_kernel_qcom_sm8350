@@ -750,7 +750,16 @@ static int smb2_dc_prop_is_writeable(struct power_supply *psy,
 
 static const struct power_supply_desc dc_psy_desc = {
 	.name = "dc",
+#ifdef CONFIG_CHARGER_IDTP9222
+	/*
+	 * As LG 4.9 (POWER_SUPPLY_TYPE_WIPOWER there): DCIN is the Qi path and
+	 * the IDT P9222 "wireless" supply reports it, so keep healthd from
+	 * counting it as AC. healthd ignores "Unknown" supplies.
+	 */
+	.type = POWER_SUPPLY_TYPE_UNKNOWN,
+#else
 	.type = POWER_SUPPLY_TYPE_MAINS,
+#endif
 	.properties = smb2_dc_props,
 	.num_properties = ARRAY_SIZE(smb2_dc_props),
 	.get_property = smb2_dc_get_prop,
