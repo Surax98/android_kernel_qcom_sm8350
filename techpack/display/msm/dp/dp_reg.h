@@ -389,6 +389,7 @@
 #define TXn_TX_POL_INV_V420			(0x005C)
 
 #define QSERDES_COM_BIAS_EN_CLKBUFLR_EN		(0x044)
+#define QSERDES_COM_BIAS_EN_CLKBUFLR_EN_10NM	(0x034)
 
 #define DP_PHY_PD_CTL_V500                      (0x0000001C)
 #define DP_PHY_MODE_V500                        (0x00000020)
@@ -417,6 +418,11 @@
 #define MMSS_DP_PIXEL_N				(0x01B8)
 #define MMSS_DP_PIXEL1_M			(0x01CC)
 #define MMSS_DP_PIXEL1_N			(0x01D0)
+/* SDM845 dispcc: pixel RCG 0x216c / pixel1 RCG 0x2184, M at +0x8 */
+#define MMSS_DP_PIXEL_M_10NM			(0x0174)
+#define MMSS_DP_PIXEL_N_10NM			(0x0178)
+#define MMSS_DP_PIXEL1_M_10NM			(0x018C)
+#define MMSS_DP_PIXEL1_N_10NM			(0x0190)
 #define MMSS_DP_PIXEL_M_V200			(0x0130)
 #define MMSS_DP_PIXEL_N_V200			(0x0134)
 #define MMSS_DP_PIXEL1_M_V200			(0x0148)

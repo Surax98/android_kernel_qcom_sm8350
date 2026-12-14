@@ -77,6 +77,21 @@ static u8 const vm_voltage_swing[4][4] = {
 	{0xFF, 0xFF, 0xFF, 0xFF}  /* sw1, 1.2 v, optional */
 };
 
+/* SDM845 10nm QMP PHY tables, from LG's sdm845 4.9 dp_catalog.c (judyln) */
+static u8 const vm_pre_emphasis_10nm[4][4] = {
+	{0x00, 0x0B, 0x14, 0xFF},       /* pe0, 0 db */
+	{0x00, 0x0B, 0x12, 0xFF},       /* pe1, 3.5 db */
+	{0x00, 0x0B, 0xFF, 0xFF},       /* pe2, 6.0 db */
+	{0xFF, 0xFF, 0xFF, 0xFF}        /* pe3, 9.5 db */
+};
+
+static u8 const vm_voltage_swing_10nm[4][4] = {
+	{0x07, 0x0F, 0x16, 0xFF}, /* sw0, 0.4v  */
+	{0x11, 0x1E, 0x1F, 0xFF}, /* sw1, 0.6 v */
+	{0x19, 0x1F, 0xFF, 0xFF}, /* sw1, 0.8 v */
+	{0xFF, 0xFF, 0xFF, 0xFF}  /* sw1, 1.2 v, optional */
+};
+
 static u8 const vm_pre_emphasis_hbr3_hbr2[4][4] = {
 	{0x00, 0x0C, 0x15, 0x1A},
 	{0x02, 0x0E, 0x16, 0xFF},
@@ -125,6 +140,7 @@ struct dp_catalog_private {
 	struct dp_catalog dp_catalog;
 
 	char exe_mode[SZ_4];
+	bool is_10nm;
 };
 
 static u32 dp_read_sw(struct dp_catalog_private *catalog,
@@ -423,7 +439,8 @@ static void dp_catalog_aux_setup(struct dp_catalog_aux *aux,
 
 	/* Turn on BIAS current for PHY/PLL */
 	io_data = catalog->io.dp_pll;
-	dp_write(QSERDES_COM_BIAS_EN_CLKBUFLR_EN, 0x1b);
+	dp_write(catalog->is_10nm ? QSERDES_COM_BIAS_EN_CLKBUFLR_EN_10NM :
+			QSERDES_COM_BIAS_EN_CLKBUFLR_EN, 0x1b);
 
 	io_data = catalog->io.dp_phy;
 	dp_write(DP_PHY_PD_CTL, 0x02);
@@ -432,7 +449,8 @@ static void dp_catalog_aux_setup(struct dp_catalog_aux *aux,
 
 	/* Turn on BIAS current for PHY/PLL */
 	io_data = catalog->io.dp_pll;
-	dp_write(QSERDES_COM_BIAS_EN_CLKBUFLR_EN, 0x3f);
+	dp_write(catalog->is_10nm ? QSERDES_COM_BIAS_EN_CLKBUFLR_EN_10NM :
+			QSERDES_COM_BIAS_EN_CLKBUFLR_EN, 0x3f);
 
 	/* DP AUX CFG register programming */
 	io_data = catalog->io.dp_phy;
@@ -500,6 +518,14 @@ static int dp_catalog_ctrl_late_phy_init(struct dp_catalog_ctrl *ctrl,
 	}
 
 	catalog = dp_catalog_get_priv(ctrl);
+
+	/*
+	 * 10nm: dp_pll_enable_10nm() already did the lane bias/driver
+	 * setup, PHY_CFG toggle and ready poll (4.9 sequence); the V420
+	 * offsets below would hit other 10nm TXn registers.
+	 */
+	if (catalog->is_10nm)
+		return 0;
 
 	switch (lane_cnt) {
 	case 1:
@@ -1280,6 +1306,7 @@ static void dp_catalog_panel_config_msa(struct dp_catalog_panel *panel,
 	struct dp_io_data *io_data;
 	u32 strm_reg_off = 0;
 	u32 mvid_reg_off = 0, nvid_reg_off = 0;
+	u32 pixel_m_off = MMSS_DP_PIXEL_M, pixel_n_off = MMSS_DP_PIXEL_N;
 
 	if (!panel) {
 		DP_ERR("invalid input\n");
@@ -1294,11 +1321,18 @@ static void dp_catalog_panel_config_msa(struct dp_catalog_panel *panel,
 	catalog = dp_catalog_get_priv(panel);
 	io_data = catalog->io.dp_mmss_cc;
 
-	if (panel->stream_id == DP_STREAM_1)
+	if (catalog->is_10nm) {
+		pixel_m_off = MMSS_DP_PIXEL_M_10NM;
+		pixel_n_off = MMSS_DP_PIXEL_N_10NM;
+		if (panel->stream_id == DP_STREAM_1)
+			strm_reg_off = MMSS_DP_PIXEL1_M_10NM -
+					MMSS_DP_PIXEL_M_10NM;
+	} else if (panel->stream_id == DP_STREAM_1) {
 		strm_reg_off = MMSS_DP_PIXEL1_M - MMSS_DP_PIXEL_M;
+	}
 
-	pixel_m = dp_read(MMSS_DP_PIXEL_M + strm_reg_off);
-	pixel_n = dp_read(MMSS_DP_PIXEL_N + strm_reg_off);
+	pixel_m = dp_read(pixel_m_off + strm_reg_off);
+	pixel_n = dp_read(pixel_n_off + strm_reg_off);
 	DP_DEBUG("pixel_m=0x%x, pixel_n=0x%x\n", pixel_m, pixel_n);
 
 	mvid = (pixel_m & 0xFFFF) * 5;
@@ -1789,7 +1823,10 @@ static void dp_catalog_ctrl_update_vx_px(struct dp_catalog_ctrl *ctrl,
 	io_data = catalog->io.dp_ahb;
 	version = dp_read(DP_HW_VERSION);
 
-	if (version == 0x10020004) {
+	if (catalog->is_10nm) {
+		value0 = vm_voltage_swing_10nm[v_level][p_level];
+		value1 = vm_pre_emphasis_10nm[v_level][p_level];
+	} else if (version == 0x10020004) {
 		if (high) {
 			value0 = vm_voltage_swing_hbr3_hbr2[v_level][p_level];
 			value1 = vm_pre_emphasis_hbr3_hbr2[v_level][p_level];
@@ -2945,6 +2982,9 @@ struct dp_catalog *dp_catalog_get(struct device *dev, struct dp_parser *parser)
 
 	catalog->dev = dev;
 	catalog->parser = parser;
+	/* SDM845: 10nm QMP PHY and dispcc register layout (as in 4.9) */
+	catalog->is_10nm = of_property_match_string(dev->of_node,
+			"qcom,pll-revision", "10nm") >= 0;
 
 	catalog->read = dp_read_hw;
 	catalog->write = dp_write_hw;
