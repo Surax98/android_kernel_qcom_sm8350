@@ -6,6 +6,10 @@
  * FCC / USB_ICL / DC_ICL votables.
  *
  * Write a limit in mA (0 blocks charging); anything else (e.g. -1) releases.
+ *
+ * charging_enable: 0 stops battery charging while the system keeps running
+ * from the charger (CHG_DISABLE vote, as 4.9's battery_charging_enabled);
+ * used by the LineageOS health HAL charging control.
  */
 
 #include <linux/kernel.h>
@@ -14,6 +18,7 @@
 #include <linux/sysfs.h>
 
 #define THERMALD_VOTER "LGE_THERMALD_VOTER"
+#define CHG_ENABLE_VOTER "LGE_CHG_ENABLE_VOTER"
 
 struct thermald_node {
 	struct device_attribute attr;
@@ -61,7 +66,38 @@ static struct thermald_node thermald_nodes[] = {
 	THERMALD_NODE(thermald_idc, "DC_ICL"),
 };
 
+static bool charging_enabled = true;
+
+static ssize_t charging_enable_show(struct device *dev,
+				    struct device_attribute *attr, char *buf)
+{
+	return scnprintf(buf, PAGE_SIZE, "%d\n", charging_enabled);
+}
+
+static ssize_t charging_enable_store(struct device *dev,
+				     struct device_attribute *attr,
+				     const char *buf, size_t size)
+{
+	struct votable *v = find_votable("CHG_DISABLE");
+	bool enable;
+	int rc;
+
+	if (!v)
+		return -ENODEV;
+	rc = kstrtobool(buf, &enable);
+	if (rc)
+		return rc;
+	rc = vote(v, CHG_ENABLE_VOTER, !enable, 0);
+	if (rc < 0)
+		return rc;
+	charging_enabled = enable;
+
+	return size;
+}
+static DEVICE_ATTR_RW(charging_enable);
+
 static struct attribute *thermald_attrs[] = {
+	&dev_attr_charging_enable.attr,
 	&thermald_nodes[0].attr.attr,
 	&thermald_nodes[1].attr.attr,
 	&thermald_nodes[2].attr.attr,
