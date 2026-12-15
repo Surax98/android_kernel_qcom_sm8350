@@ -1565,11 +1565,12 @@ static int sde_connector_atomic_set_property(struct drm_connector *connector,
 		 */
 		if (prev_user_fd == -1) {
 			/*
-			 * update the offset to a timeline for
-			 * commit completion
+			 * The msm-4.9 era SDM845 HAL asks for this fence after
+			 * the atomic ioctl, so the timeline already counts this
+			 * commit. An offset of 1 would signal one frame late.
 			 */
 			rc = sde_fence_create(c_conn->retire_fence,
-						&fence_user_fd, 1);
+						&fence_user_fd, 0);
 			if (rc) {
 				SDE_ERROR("fence create failed rc:%d\n", rc);
 				goto end;
