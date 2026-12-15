@@ -353,6 +353,7 @@ static unsigned int es9218_mclk = 49152000;
 #endif
 static int g_headset_type = 0;
 static int g_avc_volume = 0;
+static int forced_avc_volume = -1;
 static int g_volume = 0;
 static int g_left_volume = 0;
 static int g_right_volume = 0;
@@ -1162,9 +1163,9 @@ static int es9218_set_avc_volume(struct i2c_client *client, int vol)
     int ret = 0;
     u8  value;
 
-    // force vol index = 0 for high impedance modes
+    // high impedance modes: 0 dB (LG default) unless the user set a value via sysfs
     if(g_headset_type > 1) {
-        vol = 0;
+        vol = forced_avc_volume == -1 ? 0 : forced_avc_volume;
     }
 
     if (vol >= sizeof(avc_vol_tbl)/sizeof(avc_vol_tbl[0])) {
@@ -1428,7 +1429,6 @@ static ssize_t get_forced_headset_type(struct kobject *kobj,
 }
 static struct kobj_attribute dev_attr_headset_type = __ATTR(headset_type, S_IWUSR|S_IRUGO, get_forced_headset_type, set_forced_headset_type);
 
-static int forced_avc_volume = -1;
 
 static ssize_t set_forced_avc_volume(struct kobject *kobj,
                    struct kobj_attribute *attr,
