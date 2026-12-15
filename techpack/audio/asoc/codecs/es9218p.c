@@ -1181,10 +1181,37 @@ static int es9218_set_avc_volume(struct i2c_client *client, int vol)
     return ret;
 }
 
+/*
+ * After an amplifier start (resume, headset type change) the chip keeps a low analog volume
+ * although REG_03 holds the right value; rewriting the same value does not help, a different
+ * value followed by the target does (seen on judyln). Do that once the amplifier has settled.
+ */
+static void es9218_avc_refresh_work_fn(struct work_struct *work)
+{
+    int vol;
+
+    if (es9218_power_state < ESS_PS_HIFI)
+        return;
+    if (g_headset_type > 1)
+        vol = forced_avc_volume == -1 ? 0 : forced_avc_volume;
+    else
+        vol = g_avc_volume;
+    if (vol < 0 || vol >= ARRAY_SIZE(avc_vol_tbl))
+        return;
+
+    es9218_write_reg(g_es9218_priv->i2c_client, ES9218P_REG_03, avc_vol_tbl[vol ? vol - 1 : 1]);
+    es9218_write_reg(g_es9218_priv->i2c_client, ES9218P_REG_03, avc_vol_tbl[vol]);
+    pr_info("%s(): AVC Volume = %X\n", __func__, avc_vol_tbl[vol]);
+}
+static DECLARE_DELAYED_WORK(es9218_avc_refresh_work, es9218_avc_refresh_work_fn);
+
 static void es9218_call_avc_check(void) {
-    if(g_headset_type > 1) {
-        es9218_set_avc_volume(g_es9218_priv->i2c_client, 0);
-    }
+    if (es9218_power_state < ESS_PS_HIFI)
+        return;
+    if (forced_avc_volume != -1 && g_headset_type == 1)
+        g_avc_volume = forced_avc_volume;
+    es9218_set_avc_volume(g_es9218_priv->i2c_client, g_avc_volume);
+    mod_delayed_work(system_wq, &es9218_avc_refresh_work, msecs_to_jiffies(100));
 }
 
 static int es9218_set_thd(struct i2c_client *client, int headset)
@@ -1414,11 +1441,8 @@ static ssize_t set_forced_headset_type(struct kobject *kobj,
 
     es9218p_sabre_bypass2hifi();
 
-    // When calling set to advanced or aux mode, reset avc volume register to 0
-    // (chip off: g_headset_type is applied by es9218_call_avc_check() at power-up)
-    if(input_val >= 1 && es9218_power_state >= ESS_PS_HIFI) {
-        es9218_set_avc_volume(g_es9218_priv->i2c_client, 0);
-    }
+    // apply the AVC of the new mode (chip off: es9218_call_avc_check() runs at power-up)
+    es9218_call_avc_check();
     return count;
 }
 static ssize_t get_forced_headset_type(struct kobject *kobj,
