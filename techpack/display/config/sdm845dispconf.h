@@ -1,10 +1,12 @@
 /* SPDX-License-Identifier: GPL-2.0-only */
-/* SDM845 (SDE 4.0, DSI PHY v3.0 / 10nm PLL); no DP: no 10nm DP PLL here */
+/* SDM845 (SDE 4.0, DSI PHY v3.0 / 10nm PLL, DP over the 10nm QMP combo PHY) */
 
 #define CONFIG_DRM_MSM 1
 #define CONFIG_DRM_MSM_SDE 1
 #define CONFIG_SYNC_FILE 1
 #define CONFIG_DRM_MSM_DSI 1
+#define CONFIG_DRM_MSM_DP 1
+#define CONFIG_DRM_MSM_DP_USBPD_LEGACY 1
 #define CONFIG_DSI_PARSER 1
 #define CONFIG_DRM_MSM_REGISTER_LOGGING 1
 #define CONFIG_DRM_SDE_EVTLOG_DEBUG 1

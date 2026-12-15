@@ -18,11 +18,16 @@ struct device;
  * @ORIENTATION_CC1:	CC1
  * @ORIENTATION_CC2:	CC2
  */
+#ifdef __LINUX_USB_USBPD_H
+/* linux/usb/usbpd.h already defines these enumerators, same values */
+#define dp_hpd_plug_orientation plug_orientation
+#else
 enum dp_hpd_plug_orientation {
 	ORIENTATION_NONE,
 	ORIENTATION_CC1,
 	ORIENTATION_CC2,
 };
+#endif
 
 /**
  * enum dp_hpd_type - dp hpd type

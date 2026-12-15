@@ -7,6 +7,7 @@
 #include <linux/slab.h>
 #include <linux/device.h>
 #include <linux/delay.h>
+#include <linux/of.h>
 
 #include "dp_usbpd.h"
 #include "dp_debug.h"
@@ -513,6 +514,20 @@ static void dp_usbpd_wakeup_phy(struct dp_hpd *dp_hpd, bool wakeup)
 	}
 
 	usbpd_vdm_in_suspend(usbpd->pd, wakeup);
+}
+
+int dp_usbpd_ready(struct device *dev)
+{
+	struct usbpd *pd;
+
+	if (!of_find_property(dev->of_node, "qcom,dp-usbpd-detection", NULL))
+		return 0;
+	pd = devm_usbpd_get_by_phandle(dev, "qcom,dp-usbpd-detection");
+	if (!IS_ERR(pd))
+		return 0;
+
+	return (PTR_ERR(pd) == -ENODEV || PTR_ERR(pd) == -EAGAIN) ?
+		-EPROBE_DEFER : PTR_ERR(pd);
 }
 
 struct dp_hpd *dp_usbpd_get(struct device *dev, struct dp_hpd_cb *cb)

@@ -59,6 +59,9 @@ static int dp_pll_clock_register(struct dp_pll *pll)
 	case EDP_PLL_7NM:
 		rc = edp_pll_clock_register_7nm(pll);
 		break;
+	case DP_PLL_10NM:
+		rc = dp_pll_clock_register_10nm(pll);
+		break;
 	default:
 		rc = -ENOTSUPP;
 		break;
@@ -74,6 +77,7 @@ static void dp_pll_clock_unregister(struct dp_pll *pll)
 	case DP_PLL_5NM_V2:
 	case DP_PLL_7NM:
 	case EDP_PLL_7NM:
+	case DP_PLL_10NM:
 		dp_pll_clock_unregister_5nm(pll);
 		break;
 	default:
@@ -113,6 +117,8 @@ struct dp_pll *dp_pll_get(struct dp_pll_in *in)
 			pll->revision = DP_PLL_7NM;
 		} else if (!strcmp(label, "edp-7nm")) {
 			pll->revision = EDP_PLL_7NM;
+		} else if (!strcmp(label, "10nm")) {
+			pll->revision = DP_PLL_10NM;
 		} else {
 			DP_ERR("Unsupported pll revision\n");
 			rc = -ENOTSUPP;

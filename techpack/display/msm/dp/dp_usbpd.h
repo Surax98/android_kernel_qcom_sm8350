@@ -59,9 +59,17 @@ struct dp_usbpd {
  * sink/usb device. This module will notify the client using
  * the callback functions about the connection and status.
  */
+/* -EPROBE_DEFER until the qcom,dp-usbpd-detection PD device is registered */
+int dp_usbpd_ready(struct device *dev);
+
 struct dp_hpd *dp_usbpd_get(struct device *dev, struct dp_hpd_cb *cb);
 void dp_usbpd_put(struct dp_hpd *pd);
 #else
+static inline int dp_usbpd_ready(struct device *dev)
+{
+	return 0;
+}
+
 static inline struct dp_hpd *dp_usbpd_get(struct device *dev,
 		struct dp_hpd_cb *cb)
 {

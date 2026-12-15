@@ -493,6 +493,8 @@
 	pinctrl-names = "mdss_dp_active", "mdss_dp_sleep";
 	pinctrl-0 = <&sde_dp_aux_oe_active &sde_dp_aux_sel_active  &sde_dp_usbplug_cc_active>;
 	pinctrl-1 = <&sde_dp_aux_oe_suspend &sde_dp_aux_sel_suspend &sde_dp_usbplug_cc_suspend>;
+	/* 5.4: aux lines are switched by the aux-en/aux-sel GPIOs, as on 4.9 */
+	qcom,dp-gpio-aux-switch;
 	qcom,aux-en-gpio = <&tlmm 43 0>;
 	qcom,aux-sel-gpio = <&tlmm 69 0>;
 	qcom,usbplug-cc-gpio = <&tlmm 38 0>;
@@ -532,19 +534,9 @@
 	qcom,dsi-default-panel = <&dsi_sw49410_rev1_dsc_1440_3120_cmd>;
 };
 
-/* 5.4: neither DP (no 10nm DP PLL) nor SDE writeback is built for sdm845;
- * listing them keeps the msm_drm component master from ever binding. */
+/* 5.4: SDE writeback is not built for sdm845; listing it keeps the msm_drm
+ * component master from ever binding. */
 &mdss_mdp {
-	connectors = <&sde_rscc &sde_dsi>;
+	connectors = <&sde_rscc &sde_dsi &sde_dp>;
 	#cooling-cells = <2>;	/* 5.4 sde backlight cooling device */
-};
-
-/*
- * BRINGUP: DP (USB-C alt mode) does not probe on 5.4 yet. While its node is
- * enabled, dispcc's sync_state never runs and the boot-time clock hold keeps
- * the DSI0 PLL prepared, so the first display power cycle restarts a PLL
- * that was never reprogrammed and it fails to lock. Re-enable with DP.
- */
-&sde_dp {
-	status = "disabled";
 };

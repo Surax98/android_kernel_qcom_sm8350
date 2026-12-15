@@ -15,6 +15,7 @@
 
 #include <linux/list.h>
 
+struct device;
 struct usbpd;
 
 /* Standard IDs */

@@ -529,12 +529,13 @@
 			<0x780000 0x621c>,
 			<0x88ea030 0x10>,
 			<0x88e8000 0x20>,
-			<0x0aee1000 0x034>;
+			<0x0aee1000 0x034>,
+			<0xaf03000 0x8>;
 		/* dp_ctrl: dp_ahb, dp_aux, dp_link, dp_p0 */
 		reg-names = "dp_ahb", "dp_aux", "dp_link",
 			"dp_p0", "dp_phy", "dp_ln_tx0", "dp_ln_tx1",
 			"dp_mmss_cc", "qfprom_physical", "dp_pll",
-			"usb3_dp_com", "hdcp_physical";
+			"usb3_dp_com", "hdcp_physical", "gdsc";
 
 		interrupt-parent = <&mdss_mdp>;
 		interrupts = <12 IRQ_TYPE_LEVEL_HIGH>;
@@ -552,8 +553,8 @@
 			 <&sde_dp DP_VCO_DIVIDED_CLK_SRC_MUX>;
 		clock-names = "core_aux_clk", "core_usb_ref_clk_src",
 			"core_usb_ref_clk", "core_usb_cfg_ahb_clk",
-			"core_usb_pipe_clk", "ctrl_link_clk",
-			"ctrl_link_iface_clk", "ctrl_pixel_clk",
+			"core_usb_pipe_clk", "link_clk",
+			"link_iface_clk", "strm0_pixel_clk",
 			"crypto_clk", "pixel_clk_rcg", "pixel_parent";
 
 		qcom,aux-cfg0-settings = [20 00];
@@ -568,6 +569,7 @@
 		qcom,aux-cfg9-settings = [44 03];
 
 		qcom,max-pclk-frequency-khz = <675000>;
+		qcom,pll-revision = "10nm";
 
 		qcom,ctrl-supply-entries {
 			#address-cells = <1>;

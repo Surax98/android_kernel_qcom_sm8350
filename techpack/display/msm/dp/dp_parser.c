@@ -344,10 +344,12 @@ static int dp_parser_gpio(struct dp_parser *parser)
 
 		if (!gpio_is_valid(mp->gpio_config[i].gpio)) {
 			DP_DEBUG("%s gpio not specified\n", dp_gpios[i]);
-			/* In case any gpio was not specified, we think gpio
-			 * aux switch also was not specified.
+			/*
+			 * Only a missing aux-en/aux-sel GPIO rules out a GPIO
+			 * aux switch; DP-only boards never list the eDP GPIOs.
 			 */
-			parser->gpio_aux_switch = false;
+			if (i == DP_GPIO_AUX_ENABLE || i == DP_GPIO_AUX_SEL)
+				parser->gpio_aux_switch = false;
 			continue;
 		}
 

@@ -18,6 +18,7 @@
 
 #include "msm_drv.h"
 #include "dp_hpd.h"
+#include "dp_usbpd.h"
 #include "dp_parser.h"
 #include "dp_power.h"
 #include "dp_catalog.h"
@@ -4063,6 +4064,15 @@ static int dp_display_probe(struct platform_device *pdev)
 		return -ENODEV;
 
 	info = id->data;
+
+	/*
+	 * SDM845 legacy HPD comes from the PMI8998 USB-PD policy engine, which
+	 * can register after msm_drm binds; dp_usbpd_get() would then fail for
+	 * good. Defer until it exists.
+	 */
+	rc = dp_usbpd_ready(&pdev->dev);
+	if (rc)
+		return rc;
 
 	index = dp_display_get_num_of_displays();
 	if (index >= MAX_DP_ACTIVE_DISPLAY) {
