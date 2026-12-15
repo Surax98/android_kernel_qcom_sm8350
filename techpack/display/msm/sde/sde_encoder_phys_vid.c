@@ -1099,7 +1099,12 @@ static void sde_encoder_phys_vid_disable(struct sde_encoder_phys *phys_enc)
 		sde_encoder_phys_vid_single_vblank_wait(phys_enc);
 	}
 
-	sde_encoder_helper_phys_disable(phys_enc, NULL);
+	/*
+	 * Legacy CTLs (sdm845) latch flush only on the stopped INTF's vsync:
+	 * the teardown flush/start would stay pending forever (4.9 never did it).
+	 */
+	if (test_bit(SDE_CTL_ACTIVE_CFG, &phys_enc->hw_ctl->caps->features))
+		sde_encoder_helper_phys_disable(phys_enc, NULL);
 exit:
 	SDE_EVT32(DRMID(phys_enc->parent),
 		atomic_read(&phys_enc->pending_retire_fence_cnt));
