@@ -1461,7 +1461,7 @@ static ssize_t get_forced_avc_volume(struct kobject *kobj,
 {
     return sprintf(buf, "%i\n", g_avc_volume);
 }
-static __maybe_unused struct kobj_attribute dev_attr_avc_volume = __ATTR(avc_volume, S_IWUSR|S_IRUGO, get_forced_avc_volume, set_forced_avc_volume);
+static struct kobj_attribute dev_attr_avc_volume = __ATTR(avc_volume, S_IWUSR|S_IRUGO, get_forced_avc_volume, set_forced_avc_volume);
 
 static ssize_t set_forced_ess_filter(struct kobject *kobj,
                    struct kobj_attribute *attr,
@@ -1629,7 +1629,7 @@ static struct attribute *es9218_attrs[] = {
 #endif
     &dev_attr_registers.attr,
     &dev_attr_headset_type.attr,
-    // &dev_attr_avc_volume.attr,
+    &dev_attr_avc_volume.attr,
     &dev_attr_left_volume.attr,
 	&dev_attr_right_volume.attr,
     &dev_attr_ess_custom_filter.attr,
