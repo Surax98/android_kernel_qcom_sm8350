@@ -46,3 +46,5 @@
 #define CONFIG_SND_SOC_TFA9872 1
 /* vendor ACDB loader ABI: msm-4.9 struct audio_cal_data (see msm_audio_calibration.h) */
 #define MSM_AUDIO_CAL_NO_CMA_MEM 1
+/* LG judyln ADSP firmware and ACDB loader ABI: voice channel maps have 8 entries (32 = ADSP_EBADPARAM) */
+#define VSS_NUM_CHANNELS_MAX 8

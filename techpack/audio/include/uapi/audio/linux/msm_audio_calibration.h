@@ -463,7 +463,9 @@ struct audio_cal_info_lsm {
 	__s32		app_type;
 };
 
+#ifndef VSS_NUM_CHANNELS_MAX
 #define VSS_NUM_CHANNELS_MAX	32
+#endif
 
 struct audio_cal_info_voc_top {
 	__s32		topology;

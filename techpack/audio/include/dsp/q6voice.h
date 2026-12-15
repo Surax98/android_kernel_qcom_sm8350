@@ -16,7 +16,9 @@
 #define SESSION_NAME_LEN 20
 #define NUM_OF_MEMORY_BLOCKS 1
 #define NUM_OF_BUFFERS 2
+#ifndef VSS_NUM_CHANNELS_MAX
 #define VSS_NUM_CHANNELS_MAX 32
+#endif
 #define VSS_CHANNEL_MAPPING_SIZE (sizeof(uint8_t) * VSS_NUM_CHANNELS_MAX)
 /*
  * BUFFER BLOCK SIZE based on
