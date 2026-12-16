@@ -281,6 +281,8 @@ struct wled {
 	spinlock_t flash_lock;
 	enum wled_flash_mode flash_mode;
 	u8 num_strings;
+	bool lge_aod_fsc;	/* 2.5 mA AOD full scale set by the panel */
+	u8 lge_sink_cur;	/* strings running now (0 = all of string_cfg) */
 	u32 leds_per_string;
 	u32 exp_map[EXP_DIMMING_TABLE_SIZE];
 };
@@ -432,6 +434,7 @@ int qcom_wled_set_fs_current_ua(struct backlight_device *bl, u32 ua)
 	val = min_t(u32, ua, 30000) / 2500;
 	string_cfg = wled->cfg.string_cfg;
 	mutex_lock(&wled->lock);
+	wled->lge_aod_fsc = (ua <= 2500);
 	for (i = 0; (string_cfg >> i) != 0; i++) {
 		if (!(string_cfg & BIT(i)))
 			continue;
@@ -550,6 +553,27 @@ static int wled4_set_brightness(struct wled *wled, u16 brightness)
 	/* WLED4's lower limit of operation is 0.4% */
 	if (brightness > 0 && brightness < low_limit)
 		brightness = low_limit;
+
+	/*
+	 * LG 4.9 qpnp-wled: at the lowest level with the AOD full scale only two strings run,
+	 * which saves most of the always-on display backlight cost.
+	 */
+	{
+		/* LG lights the two middle strings (1 and 2) in AOD */
+		u8 want = string_cfg, two = string_cfg & (BIT(1) | BIT(2));
+
+		if (wled->lge_aod_fsc && brightness <= low_limit && hweight8(two) == 2)
+			want = two;
+		if (want != (wled->lge_sink_cur ? wled->lge_sink_cur : string_cfg)) {
+			rc = regmap_update_bits(wled->regmap,
+					wled->sink_addr + WLED_SINK_CURR_SINK_EN,
+					WLED_SINK_CURR_SINK_MASK,
+					want << WLED_SINK_CURR_SINK_SHFT);
+			if (rc < 0)
+				return rc;
+			wled->lge_sink_cur = want;
+		}
+	}
 
 	v[0] = brightness & 0xff;
 	v[1] = (brightness >> 8) & 0xf;
