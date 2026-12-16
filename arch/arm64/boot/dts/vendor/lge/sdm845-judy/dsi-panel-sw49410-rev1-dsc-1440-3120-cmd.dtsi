@@ -49,7 +49,7 @@
 		lge,use-mplus;
 		lge,use-hl-mode;
 		lge,use-u2-fsc;
-		lge,fsc-curr-ua-u3 = <20000>;
+		lge,fsc-curr-ua-u3 = <25000>; /* = qcom,fs-current-limit of the 5.4 WLED node */
 		lge,fsc-curr-ua-u2 = <2500>;
 		lge,incell-panel;
 		lge,use-color-manager;

@@ -630,6 +630,9 @@ static void lge_panel_update_fsc(struct dsi_panel *panel)
 	panel->lge.fsc_req = (panel->lge.lp_state == LGE_PANEL_LP1 ||
 			panel->lge.lp_state == LGE_PANEL_LP2) ?
 			panel->lge.fsc_u2 : panel->lge.fsc_u3;
+	/* 0 = keep the WLED's own full scale (25 mA in the 5.4 WLED node; LG 4.9 used 20 mA) */
+	if (!panel->lge.fsc_req)
+		return;
 	if (panel->lge.fsc_req == panel->lge.fsc_old)
 		return;
 	if (!qcom_wled_set_fs_current_ua(panel->bl_config.raw_bd, panel->lge.fsc_req))

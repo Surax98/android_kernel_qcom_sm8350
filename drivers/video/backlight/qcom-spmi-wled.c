@@ -443,8 +443,13 @@ int qcom_wled_set_fs_current_ua(struct backlight_device *bl, u32 ua)
 	}
 	if (!rc)
 		rc = wled_sync_toggle(wled);
+	if (!rc) {
+		unsigned int rb = 0;
+
+		regmap_read(wled->regmap, wled->sink_addr + WLED_SINK_FS_CURR_REG(0), &rb);
+		pr_info("wled: full scale current %u uA (reg 0x%x, read back 0x%x)\n", ua, val, rb);
+	}
 	mutex_unlock(&wled->lock);
-	pr_info("wled: full scale current %u uA, rc=%d\n", ua, rc);
 	return rc;
 }
 EXPORT_SYMBOL(qcom_wled_set_fs_current_ua);
