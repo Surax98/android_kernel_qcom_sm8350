@@ -412,6 +412,43 @@ static int wled_sync_toggle(struct wled *wled)
 			WLED_SINK_SYNC_MASK, WLED_SINK_SYNC_MASK);
 }
 
+/*
+ * Change the per-string full-scale current of a WLED4 (PMI8998) at runtime, in uA (2.5 mA
+ * steps). LG's sdm845 panels run the backlight at 2.5 mA full scale in the U2 (always-on
+ * display) mode and at 20 mA otherwise (LG 4.9 qpnp-wled set_fsc_wled()).
+ */
+int qcom_wled_set_fs_current_ua(struct backlight_device *bl, u32 ua)
+{
+	struct wled *wled;
+	u8 string_cfg, val;
+	int i, rc = 0;
+
+	if (!bl)
+		return -EINVAL;
+	wled = bl_get_data(bl);
+	if (!wled || *wled->version != WLED_PMI8998)
+		return -EOPNOTSUPP;
+
+	val = min_t(u32, ua, 30000) / 2500;
+	string_cfg = wled->cfg.string_cfg;
+	mutex_lock(&wled->lock);
+	for (i = 0; (string_cfg >> i) != 0; i++) {
+		if (!(string_cfg & BIT(i)))
+			continue;
+		rc = regmap_update_bits(wled->regmap,
+				wled->sink_addr + WLED_SINK_FS_CURR_REG(i),
+				WLED_SINK_FS_MASK, val);
+		if (rc < 0)
+			break;
+	}
+	if (!rc)
+		rc = wled_sync_toggle(wled);
+	mutex_unlock(&wled->lock);
+	pr_info("wled: full scale current %u uA, rc=%d\n", ua, rc);
+	return rc;
+}
+EXPORT_SYMBOL(qcom_wled_set_fs_current_ua);
+
 static int wled5_sample_hold_control(struct wled *wled, u16 brightness,
 					bool enable)
 {
