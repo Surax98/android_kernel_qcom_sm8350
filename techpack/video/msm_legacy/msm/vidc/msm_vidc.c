@@ -544,12 +544,12 @@ int msm_vidc_qbuf(void *instance, struct media_device *mdev,
 	}
 	mutex_lock(&q->lock);
 
-	if ((inst->out_flush && b->type == V4L2_BUF_TYPE_VIDEO_OUTPUT_MPLANE) || inst->in_flush) {
-		dprintk(VIDC_ERR,
-			"%s: %x: in flush, discarding qbuf, type %u, index %u\n",
-			__func__, hash32_ptr(inst->session), b->type, b->index);
-		return -EINVAL;
-	}
+	/*
+	 * Accept buffers queued while a flush is in progress, like the 4.9
+	 * driver. The 4.9-era OMX decoder on these devices queues input from
+	 * its own thread during a flush and turns a failed qbuf into a fatal
+	 * OMX_ErrorHardware (YouTube then stalls at a resolution switch).
+	 */
 
 	for (i = 0; i < b->length; i++) {
 		b->m.planes[i].m.fd = b->m.planes[i].reserved[0];
