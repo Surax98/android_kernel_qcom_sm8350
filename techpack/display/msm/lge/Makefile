@@ -9,8 +9,10 @@ lge_display_common-objs += lge_board.o
 lge_display_common-objs += lge_panel_reg.o
 lge_display_common-objs += lge_ddic_ops.o
 # judyln (G7): SW49410 incell DDIC, rev0/rev1
-# TODO(M+ port): lge_display_common-objs += lge_ddic_ops_sw49410.o
-# TODO(M+ port): lge_display_common-objs += lge_ddic_ops_sw49410_rev1.o
+lge_display_common-objs += lge_ddic_ops_sw49410.o
+lge_display_common-objs += lge_ddic_ops_sw49410_rev1.o
+lge_display_common-objs += mplus/lge_mplus.o
+lge_display_common-objs += dp/lge_dp.o
 lge_display_common-objs += ambient/lge_backlight_ex.o
 lge_display_common-objs += ambient/lge_ambient.o
 lge_display_common-objs += cm/lge_color_manager.o

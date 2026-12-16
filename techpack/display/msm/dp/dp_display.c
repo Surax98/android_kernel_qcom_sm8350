@@ -28,6 +28,9 @@
 #include "dp_ctrl.h"
 #include "dp_audio.h"
 #include "dp_display.h"
+#ifdef CONFIG_LGE_DISPLAY_COMMON
+#include "../lge/dp/lge_dp.h"
+#endif
 #include "sde_hdcp.h"
 #include "dp_debug.h"
 #include "dp_pll.h"
@@ -135,6 +138,16 @@ static char *dp_display_state_name(enum dp_display_states state)
 }
 
 static struct dp_display *g_dp_display[MAX_DP_ACTIVE_DISPLAY];
+
+#ifdef CONFIG_LGE_DISPLAY_COMMON
+/* LG DP state (lge/dp/lge_dp.c sysfs); single DP controller on sdm845 */
+struct lge_dp_display *get_lge_dp(void)
+{
+	if (!g_dp_display[0])
+		return ERR_PTR(-EINVAL);
+	return &g_dp_display[0]->lge_dp;
+}
+#endif
 #define HPD_STRING_SIZE 30
 
 static char edp_display_primary[MAX_CMDLINE_PARAM_LEN];

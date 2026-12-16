@@ -1,6 +1,7 @@
 #ifndef _H_LGE_DSI_PANEL_DEF_
 #define _H_LGE_DSI_PANEL_DEF_
 #include "drs/lge_drs_mngr.h"
+#include "mplus/lge_mplus.h"
 
 #define NUM_COLOR_MODES  10
 #define MAX_BIST_USAGE_TYPE 5
@@ -81,6 +82,16 @@ enum lge_ddic_dsi_cmd_set_type {
 	LGE_DDIC_DSI_EXPANDABLE_AREA,
 	LGE_DDIC_DSI_EXPANDABLE_AREA_ENABLE,
 	LGE_DDIC_DSI_SWITCH_FPS_CTRL,
+	/* judyln (SW49410 M+), from the LG sdm845 4.9 layer */
+	LGE_DDIC_DSI_SET_MPLUS,
+	LGE_DDIC_DSI_MPLUS_MODE_SET1,
+	LGE_DDIC_DSI_MPLUS_MODE_SET2,
+	LGE_DDIC_DSI_MPLUS_MODE_SET3,
+	LGE_DDIC_DSI_HIGH_TEMP_TUNE0,
+	LGE_DDIC_DSI_HIGH_TEMP_TUNE1,
+	LGE_DDIC_DSI_HIGH_TEMP_TUNE2,
+	LGE_DDIC_DSI_HIGH_TEMP_TUNE3,
+	LGE_DDIC_DSI_HIGH_TEMP_TUNE4,
 	LGE_DDIC_DSI_CMD_SET_MAX
 };
 
@@ -211,6 +222,20 @@ struct lge_ddic_ops {
 	void (*err_detect_work)(struct work_struct *work);
 	irqreturn_t (*err_detect_irq_handler)(int irq, void *data);
 	int (*set_err_detect_mask)(struct dsi_panel *panel);
+	/* judyln M+ (RGBW) and high temperature tuning, from the LG sdm845 4.9 layer */
+	enum lge_mplus_mode (*mplus_hd_get)(struct dsi_panel *panel);
+	void (*mplus_hd_set)(struct dsi_panel *panel, int mode);
+	int (*hl_mode_get)(struct dsi_panel *panel);
+	void (*hl_mode_set)(struct dsi_panel *panel, int mode);
+	enum lge_mplus_mode (*mplus_max_get)(struct dsi_panel *panel);
+	void (*mplus_max_set)(struct dsi_panel *panel, int mode);
+	enum lge_mplus_mode (*mplus_mode_get)(struct dsi_panel *panel);
+	void (*mplus_mode_set)(struct dsi_panel *panel, int mp_mode);
+	enum lge_mplus_mode (*image_enhance_get)(struct dsi_panel *panel);
+	void (*image_enhance_set)(struct dsi_panel *panel, int mode);
+	enum lge_blmap_type (*mp_blmap)(struct dsi_panel *panel);
+	enum lge_blmap_type (*mp_blmap_sub)(struct dsi_panel *panel, enum lge_mplus_mode mp_mode);
+	void (*high_temp_mode_set)(struct dsi_panel *panel, int mode);
 };
 
 struct lge_dsi_color_manager_mode_entry {
@@ -410,6 +435,22 @@ struct lge_dsi_panel {
 
 	char manufacturer_name[MAN_NAME_LEN+1];
 	char ddic_name[DDIC_NAME_LEN+1];
+	/* judyln M+ (RGBW), U2 backlight current and high temperature tuning (LG sdm845 4.9) */
+	bool use_mplus;
+	int mplus_dim_cnt;
+	int mplus_dim_delay;
+	enum lge_mplus_mode mplus_hd; /* Hidden Menu Mplus Set */
+	enum lge_mplus_mode mp_max; /* Max Brightness Mplus Set */
+	enum lge_mplus_mode adv_mp_mode; /* Advanced Mplus Set */
+	enum lge_mplus_mode mp_mode; /* Normal Mplus Set */
+	enum lge_mplus_mode cur_mp_mode;
+	bool use_u2_fsc;
+	int fsc_old;
+	int fsc_req;
+	int fsc_u3;
+	int fsc_u2;
+	bool use_high_temp_tune;
+	int high_temp_tune_mode;
 };
 
 #endif //_H_LGE_DSI_PANEL_DEF_

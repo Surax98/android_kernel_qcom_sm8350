@@ -150,9 +150,6 @@ static int dp_altmode_notify(void *priv, void *data, size_t len)
 	if (!pin) {
 		/* Cable detach */
 		if (altmode->connected) {
-#if defined(CONFIG_LGE_DISPLAY_COMMON)
-			dp_altmode_update_vid(payload[4], payload[5], altmode->connected);
-#endif
 			altmode->connected = false;
 			altmode->dp_altmode.base.alt_mode_cfg_done = false;
 			altmode->dp_altmode.base.orientation = ORIENTATION_NONE;
@@ -164,9 +161,6 @@ static int dp_altmode_notify(void *priv, void *data, size_t len)
 
 	/* Configure */
 	if (!altmode->connected) {
-#if defined(CONFIG_LGE_DISPLAY_COMMON)
-		dp_altmode_update_vid(payload[4], payload[5], altmode->connected);
-#endif
 		altmode->connected = true;
 		altmode->dp_altmode.base.alt_mode_cfg_done = true;
 		altmode->forced_disconnect = false;

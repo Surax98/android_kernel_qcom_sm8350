@@ -12,6 +12,9 @@
 #define FP_LHBM_ON 1
 #define FP_LHBM_DEFAULT_BR_LVL	4095
 
+/* 4.9 name of the "lge,blmap-hl" map */
+#define LGE_BLMAP_DEFAULT_HL LGE_BLMAP_HL
+
 enum lge_blmap_type {
 	LGE_BLMAP_DEFAULT = 0,
 	LGE_BLMAP_VE,
@@ -26,6 +29,18 @@ enum lge_blmap_type {
 	LGE_BLMAP_HDR_DS_MODE_ENABLE,
 #endif
 	LGE_BLMAP_HL,
+	/* judyln M+ maps (LG sdm845 4.9) */
+	LGE_BLMAP_PSM,
+	LGE_BLMAP_GAL,
+	LGE_BLMAP_BRI,
+	LGE_BLMAP_HQC,
+	LGE_BLMAP_MAX,
+	LGE_BLMAP_PSM_HL,
+	LGE_BLMAP_GAL_HL,
+	LGE_BLMAP_BRI_HL,
+	LGE_BLMAP_HQC_HL,
+	LGE_BLMAP_MAX_HL,
+	LGE_BLMAP_HBM_HD,
 	LGE_BLMAP_TYPE_MAX
 };
 

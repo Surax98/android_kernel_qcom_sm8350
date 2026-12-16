@@ -19,7 +19,6 @@
 #include "lge_dsi_panel.h"
 #endif
 
-extern int dsi_display_set_backlight(void *display, u32 bl_lvl);
 extern struct lge_blmap *lge_get_blmap(struct dsi_panel *panel, enum lge_blmap_type type);
 
 /* Hidden Menu Mplus Set */
@@ -319,6 +318,22 @@ static ssize_t mplus_dim_delay_set(struct device *dev,
 static DEVICE_ATTR(mplus_dim_delay, S_IRUGO | S_IWUSR | S_IWGRP,
 		mplus_dim_delay_get, mplus_dim_delay_set);
 
+/*
+ * 5.4: bl_config.raw_bd is the WLED (or external) backlight device; the 4.9 code expects the
+ * connector's panel backlight, whose bl_get_data() is the sde_connector.
+ */
+struct backlight_device *lge_mplus_conn_bd(struct dsi_panel *panel)
+{
+	struct dsi_display *display;
+
+	if (!panel || !panel->host)
+		return NULL;
+	display = container_of(panel->host, struct dsi_display, host);
+	if (!display->drm_conn)
+		return NULL;
+	return to_sde_connector(display->drm_conn)->bl_device;
+}
+
 int lge_mplus_backlight_dimming(struct backlight_device *bd,
 		enum lge_mplus_mode old_mp_mode, enum lge_mplus_mode cur_mp_mode)
 {
@@ -353,7 +368,6 @@ int lge_mplus_backlight_dimming(struct backlight_device *bd,
 	c_conn = bl_get_data(bd);
 	display = (struct dsi_display *) c_conn->display;
 	panel = display->panel;
-	panel->bl_config.bd = bd;
 
 	/* Find OLD Mplus BL MAP */
 	if (panel->lge.ddic_ops && panel->lge.ddic_ops->mp_blmap_sub) {
@@ -434,7 +448,7 @@ int lge_mplus_backlight_dimming(struct backlight_device *bd,
 				event.length = sizeof(u32);
 				msm_mode_object_event_notify(&c_conn->base.base,
 						c_conn->base.dev, &event, (u8 *)&brightness);
-				c_conn->ops.set_backlight(c_conn->display, bl_lvl);
+				c_conn->ops.set_backlight(&c_conn->base, c_conn->display, bl_lvl);
 				pr_info("BR:%d BL:%d %s\n", brightness, bl_lvl, lge_get_blmapname(bl_type));
 			}
 			msleep(dim_delay);
@@ -453,7 +467,7 @@ int lge_mplus_backlight_dimming(struct backlight_device *bd,
 				event.length = sizeof(u32);
 				msm_mode_object_event_notify(&c_conn->base.base,
 						c_conn->base.dev, &event, (u8 *)&brightness);
-				c_conn->ops.set_backlight(c_conn->display, bl_lvl);
+				c_conn->ops.set_backlight(&c_conn->base, c_conn->display, bl_lvl);
 				pr_info("BR:%d BL:%d %s\n", brightness, bl_lvl, lge_get_blmapname(bl_type));
 			}
 			mdelay(dim_delay);

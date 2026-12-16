@@ -12,7 +12,13 @@ struct lge_ddic_match {
 };
 
 /* judyln: SW49410 ops are added with the M+ port; until then the generic layer runs without DDIC ops */
+extern struct lge_ddic_ops sw49410_ops;
+extern struct lge_ddic_ops sw49410_rev1_ops;
+
+/* judyln (G7): LGD SW49410 incell DDIC, rev0 and rev1 */
 static struct lge_ddic_match supported_ddic_list[] = {
+	{"sw49410", &sw49410_ops},
+	{"sw49410_rev1", &sw49410_rev1_ops},
 };
 
 extern bool is_ddic_name(char *ddic_name);
@@ -369,6 +375,16 @@ char *lge_ddic_cmd_set_prop_map[LGE_DDIC_DSI_CMD_SET_MAX] = {
 	"lge,mdss-dsi-expandable-area-command",
 	"lge,mdss-dsi-expandable-area-enable-command",
 	"lge,mdss-dsi-switch-fps-ctrl-command",
+	/* judyln (SW49410 M+), same order as enum lge_ddic_dsi_cmd_set_type */
+	"lge,mdss-dsi-ddic-mplus-command",
+	"lge,mplus-mode-set1-command",
+	"lge,mplus-mode-set2-command",
+	"lge,mplus-mode-set3-command",
+	"lge,mdss-dsi-high-temp-tune0-command",
+	"lge,mdss-dsi-high-temp-tune1-command",
+	"lge,mdss-dsi-high-temp-tune2-command",
+	"lge,mdss-dsi-high-temp-tune3-command",
+	"lge,mdss-dsi-high-temp-tune4-command",
 };
 
 char *lge_ddic_cmd_set_state_map[LGE_DDIC_DSI_CMD_SET_MAX] = {
@@ -440,6 +456,16 @@ char *lge_ddic_cmd_set_state_map[LGE_DDIC_DSI_CMD_SET_MAX] = {
 	"lge,mdss-dsi-expandable-area-command-state",
 	"lge,mdss-dsi-expandable-area-enable-command-state",
 	"lge,mdss-dsi-switch-fps-ctrl-command-state",
+	/* judyln (SW49410 M+), same order as enum lge_ddic_dsi_cmd_set_type */
+	"lge,mdss-dsi-ddic-mplus-command-state",
+	"lge,mplus-mode-set1-command-state",
+	"lge,mplus-mode-set2-command-state",
+	"lge,mplus-mode-set3-command-state",
+	"lge,mdss-dsi-high-temp-tune0-command-state",
+	"lge,mdss-dsi-high-temp-tune1-command-state",
+	"lge,mdss-dsi-high-temp-tune2-command-state",
+	"lge,mdss-dsi-high-temp-tune3-command-state",
+	"lge,mdss-dsi-high-temp-tune4-command-state",
 };
 
 /* lge_ddic_dsi_panel_tx_cmd_set for LGE DSI CMD SETS*/

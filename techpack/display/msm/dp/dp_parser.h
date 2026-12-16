@@ -292,6 +292,9 @@ struct dp_parser {
 	struct dp_io_data *(*get_io)(struct dp_parser *parser, char *name);
 	void (*get_io_buf)(struct dp_parser *parser, char *name);
 	void (*clear_io_buf)(struct dp_parser *parser);
+#ifdef CONFIG_LGE_DISPLAY_COMMON
+	bool lge_dp_use;
+#endif
 };
 
 enum dp_phy_lane_num {

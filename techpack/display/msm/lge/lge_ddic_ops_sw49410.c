@@ -591,11 +591,11 @@ void mplus_mode_send_sw49410(struct dsi_panel *panel, enum lge_mplus_mode req_mp
 			(old_mp_mode == LGE_MP_FHB) || (req_mp_mode == LGE_MP_FHB)) {
 		pr_info("skip brightness dimming\n");
 	} else {
-		if (panel->bl_config.bd) {
-			mutex_lock(&panel->bl_config.bd->update_lock);
-			lge_mplus_backlight_dimming(panel->bl_config.bd, old_mp_mode,
+		if (lge_mplus_conn_bd(panel)) {
+			mutex_lock(&lge_mplus_conn_bd(panel)->update_lock);
+			lge_mplus_backlight_dimming(lge_mplus_conn_bd(panel), old_mp_mode,
 					req_mp_mode);
-			mutex_unlock(&panel->bl_config.bd->update_lock);
+			mutex_unlock(&lge_mplus_conn_bd(panel)->update_lock);
 		} else {
 			pr_err("brightness device null!\n");
 		}
@@ -676,8 +676,8 @@ void mplus_hd_set_sw49410(struct dsi_panel *panel, int mode)
 
 	mplus_mode_set_sub_sw49410(panel);
 
-	if (panel->bl_config.bd)
-		lge_backlight_device_update_status(panel->bl_config.bd);
+	if (lge_mplus_conn_bd(panel))
+		lge_backlight_device_update_status(lge_mplus_conn_bd(panel));
 }
 
 /* High Luminance Mplus Set */
@@ -840,8 +840,8 @@ int hdr_mode_set_sw49410(struct dsi_panel *panel, int input) {
 
 	/* set mplus mode */
 	mplus_mode_set_sub_sw49410(panel);
-	if(panel->bl_config.bd)
-		lge_backlight_device_update_status(panel->bl_config.bd);
+	if(lge_mplus_conn_bd(panel))
+		lge_backlight_device_update_status(lge_mplus_conn_bd(panel));
 
 	return input;
 }

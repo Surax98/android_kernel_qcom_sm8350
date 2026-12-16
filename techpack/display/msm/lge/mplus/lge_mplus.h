@@ -1,6 +1,10 @@
 #ifndef _LGE_MPLUS_H_
 #define _LGE_MPLUS_H_
 
+struct backlight_device;
+struct dsi_panel;
+struct backlight_device *lge_mplus_conn_bd(struct dsi_panel *panel);
+
 #define LGE_MPLUS_BR_DIM_CNT 10
 #define LGE_MPLUS_BR_DIM_DELAY 10
 

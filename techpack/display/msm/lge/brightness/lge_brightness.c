@@ -38,6 +38,17 @@ char *blmap_names[] = {
 	"lge,blmap-hdr-ds-mode-enable"
 #endif
 	"lge,blmap-hl",
+	"lge,blmap-psm",
+	"lge,blmap-gal",
+	"lge,blmap-bri",
+	"lge,blmap-hqc",
+	"lge,blmap-max",
+	"lge,blmap-psm-hl",
+	"lge,blmap-gal-hl",
+	"lge,blmap-bri-hl",
+	"lge,blmap-hqc-hl",
+	"lge,blmap-max-hl",
+	"lge,blmap-hbm-hd",
 };
 
 static const int blmap_names_num = sizeof(blmap_names)/sizeof(blmap_names[0]);

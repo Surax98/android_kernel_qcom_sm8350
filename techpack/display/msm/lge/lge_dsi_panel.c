@@ -620,12 +620,29 @@ exit:
 	return rc;
 }
 
+extern int qcom_wled_set_fs_current_ua(struct backlight_device *bl, u32 ua);
+
+/* U2 (LP1/LP2, always-on display) runs the WLED strings at fsc_u2, everything else at fsc_u3 */
+static void lge_panel_update_fsc(struct dsi_panel *panel)
+{
+	if (!panel->lge.use_u2_fsc || panel->bl_config.type != DSI_BACKLIGHT_WLED)
+		return;
+	panel->lge.fsc_req = (panel->lge.lp_state == LGE_PANEL_LP1 ||
+			panel->lge.lp_state == LGE_PANEL_LP2) ?
+			panel->lge.fsc_u2 : panel->lge.fsc_u3;
+	if (panel->lge.fsc_req == panel->lge.fsc_old)
+		return;
+	if (!qcom_wled_set_fs_current_ua(panel->bl_config.raw_bd, panel->lge.fsc_req))
+		panel->lge.fsc_old = panel->lge.fsc_req;
+}
+
 static int dsi_panel_update_lp_state(struct dsi_panel *panel, enum lge_panel_lp_state new)
 {
 	if (!panel)
 		return -EINVAL;
 
 	panel->lge.lp_state = new;
+	lge_panel_update_fsc(panel);
 	return 0;
 }
 
@@ -1890,6 +1907,18 @@ static int lge_dsi_panel_parse_dt(struct dsi_panel *panel, struct device_node *o
 		panel->lge.hbm_mode = tmp;
 		pr_info("lge.hbm_mode %d\n", panel->lge.hbm_mode);
 	}
+
+	panel->lge.use_mplus = of_property_read_bool(of_node, "lge,use-mplus");
+	pr_info("use mplus=%d\n", panel->lge.use_mplus);
+	panel->lge.use_u2_fsc = of_property_read_bool(of_node, "lge,use-u2-fsc");
+	if (panel->lge.use_u2_fsc) {
+		if (!of_property_read_u32(of_node, "lge,fsc-curr-ua-u3", &tmp))
+			panel->lge.fsc_u3 = tmp;
+		if (!of_property_read_u32(of_node, "lge,fsc-curr-ua-u2", &tmp))
+			panel->lge.fsc_u2 = tmp;
+		pr_info("u2 fsc: u3=%d u2=%d\n", panel->lge.fsc_u3, panel->lge.fsc_u2);
+	}
+	panel->lge.use_high_temp_tune = of_property_read_bool(of_node, "lge,use-high-temp-tune");
 
 	panel->lge.use_ambient = of_property_read_bool(of_node, "lge,use-ambient");
 	pr_info("use ambient=%d\n", panel->lge.use_ambient);
