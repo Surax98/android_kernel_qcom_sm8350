@@ -2,6 +2,10 @@
 
 #include "dsi_panel.h"
 #include "lge_ddic_ops_helper.h"
+#include <linux/power_supply.h>
+
+/* covers SystemUI AOD content (rows ~360-943) plus burn-in shift */
+#define LGE_AOD_BATTERY_ROWS 1280
 #include "lge_dsi_panel_def.h"
 #include "mplus/lge_mplus.h"
 #include "brightness/lge_brightness_def.h"
@@ -167,8 +171,18 @@ static void adjust_roi(struct dsi_panel *panel, int *sr, int *er)
 	}
 
 	if ((panel->lge.aod_area.w == 0) || (panel->lge.aod_area.h == 0)) {
-		pr_err("area (w=%d)(h=%d), please check with application\n",
-				panel->lge.aod_area.w, panel->lge.aod_area.h);
+		/*
+		 * No LG AOD app sets the area. AOSP SystemUI draws clock, date and icons in the
+		 * top third; only the "Charging" line sits at the bottom. Rows outside the partial
+		 * area are not driven, so on battery drive just the top ones.
+		 */
+		if (power_supply_is_system_supplied() == 0) {
+			*sr = 0;
+			*er = min_t(u32, LGE_AOD_BATTERY_ROWS, sw49410_rev1_res[0].height) - 1;
+			pr_info("no AOD area, on battery: rows 0..%d\n", *er);
+			return;
+		}
+		pr_info("no AOD area, charging: full screen\n");
 		goto full_roi;
 	}
 
