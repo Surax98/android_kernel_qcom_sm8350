@@ -132,6 +132,15 @@ static int reg_dev_probe(struct platform_device *pdev)
 		return ret;
 	}
 
+	/*
+	 * cur_state starts at 0 (floor off) but AOP was never told. LG 4.9 assumes AOP
+	 * boots with the floor on and sends "off" on its first warm thermal update.
+	 */
+	ret = aop_send_msg(reg_dev, false);
+	if (ret)
+		dev_err(&pdev->dev, "%s: floor off error:%d\n",
+			reg_dev->resource_name, ret);
+
 	reg_dev->cdev = thermal_of_cooling_device_register(pdev->dev.of_node,
 				(char *)reg_dev->resource_name,
 				reg_dev, &reg_dev_ops);
