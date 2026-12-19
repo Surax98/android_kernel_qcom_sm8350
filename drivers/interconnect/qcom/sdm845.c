@@ -2595,16 +2595,19 @@ static void qnoc_sync_state(struct device *dev)
 		for (i = 0; i < qp->num_voters; i++)
 			qcom_icc_bcm_voter_clear_init(qp->voters[i]);
 
+		/*
+		 * Commit every BCM, not only keepalive ones: like 4.9's "Remove handoff
+		 * bw requests", this overwrites votes the bootloader left on BCMs that
+		 * no Linux consumer uses; they would otherwise persist through sleep.
+		 */
 		for (i = 0; i < qp->num_bcms; i++) {
 			bcm = qp->bcms[i];
-			if (!bcm->keepalive)
-				continue;
-
 			voter = qp->voters[bcm->voter_idx];
 			qcom_icc_bcm_voter_add(voter, bcm);
 			qcom_icc_bcm_voter_commit(voter);
 		}
 	}
+	pr_info("qnoc: sync_state committed all BCMs (bootloader votes removed)\n");
 
 	mutex_unlock(&probe_list_lock);
 }
