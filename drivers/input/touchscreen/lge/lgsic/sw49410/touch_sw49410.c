@@ -279,6 +279,18 @@ static int sw49410_drm_notifier_callback(struct notifier_block *self,
 
 	TOUCH_TRACE();
 
+	/*
+	 * Sent synchronously before the panel changes power. Panel power-on
+	 * pulses the reset shared with the touch IC: a suspend still queued
+	 * from the previous screen-off then talks to a freshly reset IC and
+	 * the next init reads garbage (touch dead until the next off/on).
+	 */
+	if (event == DRM_PANEL_EARLY_EVENT_BLANK) {
+		flush_delayed_work(&to_sw49410_data(ts->dev)->fb_notify_work);
+		flush_delayed_work(&ts->fb_work);
+		return 0;
+	}
+
 	if (ev && ev->data && event == DRM_PANEL_EVENT_BLANK) {
 		int *blank = (int *)ev->data;
 
