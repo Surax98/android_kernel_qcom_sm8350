@@ -85,6 +85,56 @@ static bool _sde_core_perf_crtc_is_power_on(struct drm_crtc *crtc)
 	return sde_crtc_is_enabled(crtc);
 }
 
+/*
+ * Lowest core clock at which every pipe of a command-mode CRTC still makes
+ * each output line within mdp_transfer_time / vdisplay. The sdm845 display HAL
+ * under-votes this for a full-width (source split) pipe that is downscaled,
+ * e.g. the unlock animation over an app snapshot; the pipe then falls behind
+ * the DSC stream and everything below that line decodes as noise.
+ */
+static u64 _sde_core_perf_cmd_min_clk(struct sde_kms *kms,
+		struct drm_crtc *crtc, struct drm_crtc_state *state)
+{
+	struct drm_connector *conn;
+	struct drm_connector_state *conn_state;
+	struct drm_plane *plane;
+	const struct drm_plane_state *pstate;
+	struct msm_mode_info mode_info;
+	u32 vdisplay = state->adjusted_mode.vdisplay, xfer_us = 0;
+	u64 clk = 0, rate;
+	int i;
+
+	if (!state->state || !vdisplay)
+		return 0;
+
+	for_each_new_connector_in_state(state->state, conn, conn_state, i) {
+		if (conn_state->crtc != crtc || !conn_state->best_encoder ||
+		    !sde_encoder_check_curr_mode(conn_state->best_encoder,
+						MSM_DISPLAY_CMD_MODE) ||
+		    sde_connector_state_get_mode_info(conn_state, &mode_info))
+			continue;
+		xfer_us = mode_info.mdp_transfer_time_us;
+	}
+	if (!xfer_us)
+		return 0;
+
+	drm_atomic_crtc_state_for_each_plane_state(plane, pstate, state) {
+		u32 sw = pstate->src_w >> 16, sh = pstate->src_h >> 16;
+		u32 dw = pstate->crtc_w, dh = pstate->crtc_h;
+
+		if (pstate->rotation & DRM_MODE_ROTATE_90)
+			swap(sw, sh);
+		if (!dh)
+			continue;
+		/* pixels per output line * lines per second, +5% like the HAL */
+		rate = div64_u64((u64)max(sw, dw) * max(sh, dh) * vdisplay *
+				USEC_PER_SEC * 105, (u64)dh * xfer_us * 100);
+		clk = max(clk, rate);
+	}
+
+	return min(clk, kms->perf.max_core_clk_rate);
+}
+
 static void _sde_core_perf_calc_crtc(struct sde_kms *kms,
 		struct drm_crtc *crtc,
 		struct drm_crtc_state *state,
@@ -128,6 +178,8 @@ static void _sde_core_perf_calc_crtc(struct sde_kms *kms,
 
 	perf->core_clk_rate =
 			sde_crtc_get_property(sde_cstate, CRTC_PROP_CORE_CLK);
+	perf->core_clk_rate = max(perf->core_clk_rate,
+			_sde_core_perf_cmd_min_clk(kms, crtc, state));
 
 	if (!sde_cstate->bw_control) {
 		for (i = 0; i < SDE_POWER_HANDLE_DBUS_ID_MAX; i++) {
