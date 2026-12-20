@@ -1310,7 +1310,14 @@ static void sde_encoder_phys_cmd_disable(struct sde_encoder_phys *phys_enc)
 		else if (phys_enc->hw_pp->ops.enable_tearcheck)
 			phys_enc->hw_pp->ops.enable_tearcheck(phys_enc->hw_pp,
 					false);
-		if (sde_encoder_phys_cmd_is_master(phys_enc))
+		/*
+		 * Legacy CTLs (sdm845): the teardown's CTL start kicks a frame
+		 * into the unbound pipe and leaves the DSI engine MDP-busy until
+		 * a soft reset (4.9 never did it; see the video-mode disable).
+		 */
+		if (sde_encoder_phys_cmd_is_master(phys_enc) &&
+		    test_bit(SDE_CTL_ACTIVE_CFG,
+			     &phys_enc->hw_ctl->caps->features))
 			sde_encoder_helper_phys_disable(phys_enc, NULL);
 	}
 
