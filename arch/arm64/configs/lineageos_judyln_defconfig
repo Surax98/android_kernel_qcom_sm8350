@@ -816,3 +816,7 @@ CONFIG_FB=y
 CONFIG_TSPDRV=y
 CONFIG_VIB_DW7800=y
 CONFIG_LGE_USB_SBU_SWITCH=y
+
+# KernelSU-Next (drivers/kernelsu): manual hooks, since KPROBES=y would otherwise pick kprobe hooks
+CONFIG_KSU=y
+CONFIG_KSU_MANUAL_HOOK=y
