@@ -593,6 +593,10 @@ struct fg_gen3_chip {
 	bool			esr_fcc_ctrl_en;
 	bool			esr_flt_cold_temp_en;
 	bool			slope_limit_en;
+	struct work_struct	soc_recovery_work;
+	int			soc_good;
+	bool			soc_recovery_pending;
+	bool			soc_recovery_tried;
 };
 
 

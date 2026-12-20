@@ -621,6 +621,56 @@ static bool is_debug_batt_id(struct fg_dev *fg)
 #define DEBUG_BATT_SOC	67
 #define BATT_MISS_SOC	50
 #define EMPTY_SOC	0
+
+/*
+ * The gauge model has reset to empty (BATT_SOC 0, OCV at the bottom of the
+ * profile) with the battery at 82% and ~4.1 V, and Android shut the phone
+ * down. A real 0% is near the 3.2 V cutoff, so 0% above 3.8 V while not
+ * charging is a glitch: keep reporting the last good SOC and restart the
+ * gauge once, which re-estimates the SOC from the measured voltage. If the
+ * restart does not help, the next reading is reported as is.
+ */
+#define SOC_GLITCH_VBATT_UV	3800000
+#define SOC_READY_WAIT_TIME_MS	2000
+static bool fg_soc_glitch(struct fg_gen3_chip *chip, int soc)
+{
+	struct fg_dev *fg = &chip->fg;
+	int vbatt_uv;
+
+	if (soc > 0 || chip->soc_recovery_tried ||
+	    fg->charge_status == POWER_SUPPLY_STATUS_CHARGING)
+		return false;
+
+	if (fg_get_battery_voltage(fg, &vbatt_uv) < 0 ||
+	    vbatt_uv < SOC_GLITCH_VBATT_UV)
+		return false;
+
+	pr_err("SOC 0%% at vbatt %d uV, not charging: gauge glitch, keeping %d%% and restarting FG\n",
+		vbatt_uv, chip->soc_good);
+	chip->soc_recovery_tried = true;
+	chip->soc_recovery_pending = true;
+	schedule_work(&chip->soc_recovery_work);
+	return true;
+}
+
+static void soc_recovery_work(struct work_struct *work)
+{
+	struct fg_gen3_chip *chip = container_of(work, struct fg_gen3_chip,
+						 soc_recovery_work);
+	struct fg_dev *fg = &chip->fg;
+	int rc, bsoc = 0, ocv_uv = 0, msoc = -1;
+
+	fg_get_sram_prop(fg, FG_SRAM_BATT_SOC, &bsoc);
+	fg_get_sram_prop(fg, FG_SRAM_OCV, &ocv_uv);
+	rc = fg_restart(fg, SOC_READY_WAIT_TIME_MS);
+	fg_get_msoc(fg, &msoc);
+	pr_err("SOC glitch: BATT_SOC was 0x%08x OCV %d uV; FG restart rc=%d, msoc now %d\n",
+		bsoc, ocv_uv, rc, msoc);
+	chip->soc_recovery_pending = false;
+	if (batt_psy_initialized(fg))
+		power_supply_changed(fg->batt_psy);
+}
+
 static int fg_get_prop_capacity(struct fg_dev *fg, int *val)
 {
 	struct fg_gen3_chip *chip = container_of(fg, struct fg_gen3_chip, fg);
@@ -633,6 +683,11 @@ static int fg_get_prop_capacity(struct fg_dev *fg, int *val)
 
 	if (fg->fg_restarting) {
 		*val = fg->last_soc;
+		return 0;
+	}
+
+	if (chip->soc_recovery_pending) {
+		*val = chip->soc_good;
 		return 0;
 	}
 
@@ -659,6 +714,13 @@ static int fg_get_prop_capacity(struct fg_dev *fg, int *val)
 		*val = fg->maint_soc;
 	else
 		*val = msoc;
+
+	if (fg_soc_glitch(chip, *val)) {
+		*val = chip->soc_good;
+	} else if (*val > 0) {
+		chip->soc_good = *val;
+		chip->soc_recovery_tried = false;
+	}
 	return 0;
 }
 
@@ -2733,7 +2795,6 @@ static void pl_enable_work(struct work_struct *work)
 	vote(fg->awake_votable, ESR_FCC_VOTER, false, 0);
 }
 
-#define SOC_READY_WAIT_TIME_MS	2000
 static void profile_load_work(struct work_struct *work)
 {
 	struct fg_dev *fg = container_of(work,
@@ -5274,6 +5335,7 @@ static void fg_cleanup(struct fg_gen3_chip *chip)
 	cancel_work_sync(&fg->status_change_work);
 	cancel_work_sync(&fg->esr_filter_work);
 	cancel_delayed_work_sync(&chip->pl_enable_work);
+	cancel_work_sync(&chip->soc_recovery_work);
 
 	fg_unregister_interrupts(fg, chip, FG_GEN3_IRQ_MAX);
 	if (fg->esr_filter_alarm.function)
@@ -5412,6 +5474,8 @@ static int fg_gen3_probe(struct platform_device *pdev)
 	INIT_WORK(&fg->status_change_work, status_change_work);
 	INIT_WORK(&fg->esr_sw_work, fg_esr_sw_work);
 	INIT_DELAYED_WORK(&chip->ttf_work, ttf_work);
+	INIT_WORK(&chip->soc_recovery_work, soc_recovery_work);
+	chip->soc_good = 1;	/* until a real reading: low but not 0 (no shutdown) */
 	INIT_DELAYED_WORK(&fg->sram_dump_work, sram_dump_work);
 	INIT_WORK(&fg->esr_filter_work, esr_filter_work);
 	alarm_init(&fg->esr_filter_alarm, ALARM_BOOTTIME,
