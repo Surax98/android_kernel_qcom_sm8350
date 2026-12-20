@@ -816,11 +816,19 @@ int fg_dump_regs(struct fg_dev *fg)
 	return 0;
 }
 
+static bool fg_soc_ready(struct fg_dev *fg)
+{
+	u8 sts;
+
+	return !fg_read(fg, BATT_SOC_INT_RT_STS(fg), &sts, 1) &&
+		(sts & SOC_READY_BIT);
+}
+
 int fg_restart(struct fg_dev *fg, int wait_time_ms)
 {
 	union power_supply_propval pval = {0, };
 	int rc;
-	bool tried_again = false;
+	bool tried_again = false, rising_wait = false;
 
 	if (!fg->fg_psy)
 		return -ENODEV;
@@ -853,6 +861,17 @@ wait:
 		goto wait;
 	} else if (rc <= 0) {
 		pr_err("wait for soc_ready timed out rc=%d\n", rc);
+	} else if (!rising_wait && !fg_soc_ready(fg)) {
+		/*
+		 * soc-ready is EDGE_BOTH: its falling edge right after
+		 * RESTART_GO completes soc_ready ~1 ms in, ~330 ms before the
+		 * new estimate, and capacity reads 0 meanwhile. Wait for the
+		 * rising edge; recheck after rearming so it cannot be missed.
+		 */
+		rising_wait = true;
+		reinit_completion(&fg->soc_ready);
+		if (!fg_soc_ready(fg))
+			goto wait;
 	}
 
 	rc = fg_masked_write(fg, BATT_SOC_RESTART(fg), RESTART_GO_BIT, 0);

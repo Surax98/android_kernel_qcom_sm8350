@@ -3988,8 +3988,13 @@ static int fg_gen3_psy_get_property(struct power_supply *psy,
 			       enum power_supply_property psp,
 			       union power_supply_propval *pval)
 {
+	struct fg_gen3_chip *chip = power_supply_get_drvdata(psy);
+
 	if (psp == POWER_SUPPLY_PROP_TYPE)
 		pval->intval = POWER_SUPPLY_TYPE_MAINS;
+	/* fg_restart() takes last_soc from here; without it a restart reports 0% */
+	else if (psp == POWER_SUPPLY_PROP_CAPACITY)
+		return fg_get_prop_capacity(&chip->fg, &pval->intval);
 
 	return 0;
 }
