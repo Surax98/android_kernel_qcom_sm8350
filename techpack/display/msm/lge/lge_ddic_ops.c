@@ -211,6 +211,21 @@ void lge_ddic_feature_init(struct dsi_panel *panel)
 		panel->lge.ddic_reg_backup_complete = false;
 	}
 
+	/* M+ LCD (4.9): every override starts OFF, else mplus_hd=NOR masks the screen modes */
+	if (panel->lge.use_mplus) {
+		panel->lge.mplus_hd = LGE_MP_OFF;
+		panel->lge.mp_max = LGE_MP_OFF;
+		panel->lge.adv_mp_mode = LGE_MP_OFF;
+		panel->lge.mp_mode = LGE_MP_OFF;
+		panel->lge.cur_mp_mode = LGE_MP_NOR;
+		panel->lge.mplus_dim_cnt = LGE_MPLUS_BR_DIM_CNT;
+		panel->lge.mplus_dim_delay = LGE_MPLUS_BR_DIM_DELAY;
+		panel->lge.cm_preset_step = RGB_DEFAULT_PRESET;
+		panel->lge.cm_red_step    = RGB_DEFAULT_RED;
+		panel->lge.cm_green_step  = RGB_DEFAULT_GREEN;
+		panel->lge.cm_blue_step   = RGB_DEFAULT_BLUE;
+	}
+
 	if (panel->lge.use_panel_err_detect) {
 		lge_panel_err_detect_init(panel);
 	}

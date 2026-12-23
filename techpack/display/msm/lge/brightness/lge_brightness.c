@@ -252,6 +252,9 @@ int lge_backlight_device_update_status(struct backlight_device *bd)
 
 	if ((panel->lge.lp_state == LGE_PANEL_LP2) || (panel->lge.lp_state == LGE_PANEL_LP1)) {
 		bl_type = LGE_BLMAP_EX;
+	} else if (panel->lge.use_mplus && panel->lge.ddic_ops && panel->lge.ddic_ops->mp_blmap) {
+		/* M+ LCD (4.9): the map follows the M+ mode, including hl_mode and mplus_max */
+		bl_type = panel->lge.ddic_ops->mp_blmap(panel);
 	} else if (panel->lge.hl_mode) {
 		bl_type = LGE_BLMAP_HL;
 	} else if (panel->lge.vr_lp_mode) {
@@ -871,6 +874,9 @@ static ssize_t hl_mode_store(struct device *dev,
 		pr_err("panel not yet initialized..\n");
 		if (panel->lge.use_exscreen_control && panel->lge.ddic_ops->set_hl_mode_pending) {
 			panel->lge.ddic_ops->set_hl_mode_pending(panel, input);
+		} else if (panel->lge.ddic_ops && panel->lge.ddic_ops->hl_mode_set) {
+			/* 4.9 ops (sw49410): keep it, the M+ mode is sent at panel on */
+			panel->lge.hl_mode = input;
 		}
 		mutex_unlock(&panel->panel_lock);
 		return -EINVAL;
@@ -896,6 +902,8 @@ static ssize_t hl_mode_store(struct device *dev,
 			panel->lge.ddic_ops->set_hl_mode_pending(panel, -1);
 		}
 		panel->lge.ddic_ops->set_hl_mode(panel, input);
+	} else if (panel->lge.ddic_ops && panel->lge.ddic_ops->hl_mode_set) {
+		panel->lge.ddic_ops->hl_mode_set(panel, input);
 	}
 
 	return ret;

@@ -36,6 +36,7 @@ extern int mdss_dsi_parse_color_manager_modes(struct device_node *np,
 			u32 *color_manager_modes_num,
 			const char *name);
 extern void lge_bc_dim_work_init(struct dsi_panel *panel);
+extern int lge_mplus_create_sysfs(struct device *panel_sysfs_dev);
 int dsi_panel_reset(struct dsi_panel *panel);
 
 extern int lge_get_mfts_mode(void);
@@ -1604,6 +1605,9 @@ static void lge_dsi_panel_create_sysfs(struct dsi_panel *panel)
 
 			lge_color_manager_create_sysfs(panel, dev_panel_prim);
 			lge_brightness_create_sysfs(panel, dev_panel_prim);
+			/* M+ controls (mplus_max = LG brightness boost), on img_tune in 4.9 */
+			if (panel->lge.use_mplus)
+				lge_mplus_create_sysfs(dev_panel_prim);
 			lge_ambient_create_sysfs(panel, dev_panel_prim);
 			lge_panel_drs_create_sysfs(panel, dev_panel_prim);
 			lge_panel_reg_create_sysfs(panel, dev_panel_prim);
