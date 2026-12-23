@@ -1432,7 +1432,18 @@ static ssize_t set_forced_headset_type(struct kobject *kobj,
 {
     int input_val; //0, 1, 2
     sscanf(buf, "%d", &input_val);
-    
+
+    /*
+     * WCD path requested (FM, or the DAC is off): only keep the type.
+     * Going to HiFi here moves the jack to the idle DAC and mutes it;
+     * the type is applied at the next HiFi start, as in the plug-in works.
+     */
+    if (es9218_wcd_bypass) {
+        g_headset_type = input_val + 1;
+        forced_headset_type = input_val + 1;
+        return count;
+    }
+
     es9218p_sabre_hifi2lpb();
     g_volume = 0;
     
