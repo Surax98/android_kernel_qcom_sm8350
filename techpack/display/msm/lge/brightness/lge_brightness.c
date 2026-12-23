@@ -904,6 +904,9 @@ static ssize_t hl_mode_store(struct device *dev,
 		panel->lge.ddic_ops->set_hl_mode(panel, input);
 	} else if (panel->lge.ddic_ops && panel->lge.ddic_ops->hl_mode_set) {
 		panel->lge.ddic_ops->hl_mode_set(panel, input);
+		/* the HBM switch skips the dimming: apply the hl map now */
+		if (lge_mplus_conn_bd(panel))
+			backlight_update_status(lge_mplus_conn_bd(panel));
 	}
 
 	return ret;

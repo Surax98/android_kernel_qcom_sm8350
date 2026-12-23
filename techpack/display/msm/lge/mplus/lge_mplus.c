@@ -155,10 +155,14 @@ static ssize_t mplus_max_set(struct device *dev,
 		return -EINVAL;
 	}
 
-	if (panel->lge.ddic_ops && panel->lge.ddic_ops->mplus_max_set)
+	if (panel->lge.ddic_ops && panel->lge.ddic_ops->mplus_max_set) {
 		panel->lge.ddic_ops->mplus_max_set(panel, mp_max);
-	else
+		/* the FHB switch skips the dimming: apply the max map now */
+		if (lge_mplus_conn_bd(panel))
+			backlight_update_status(lge_mplus_conn_bd(panel));
+	} else {
 		pr_info("Not support\n");
+	}
 
 	return ret;
 }
