@@ -45,9 +45,26 @@ struct lge_dts_stream {
 
 static DEFINE_MUTEX(lge_dts_lock);	/* settings and streams */
 static LIST_HEAD(lge_dts_streams);
+/*
+ * LG's defaults: its HAL always sent params 0-19, all 0 unless set (EQ, bass,
+ * vocal boost and loudness off). The ACDB has no values for this module, so
+ * anything left unsent runs on the module's unknown built-in defaults.
+ * Fade on: LG's HAL set it before every change; without it the module ignores
+ * mode changes. Nothing at all goes out before dts_turn_on is written.
+ */
 static int lge_dts_value[LGE_DTS_PARAM_MAX] = {
-	[0 ... LGE_DTS_PARAM_MAX - 1] = LGE_DTS_UNSET
+	[DTS_TURN_ON] = LGE_DTS_UNSET,
+	[DTS_FADE_ENABLE] = 1,
 };
+
+/*
+ * The 3D virtualizer comes out ~13 dB quieter (by ear on earphones; no DTS
+ * setting changes it). Made up in the ASM volume module after it in the
+ * topology, Q13: PCM playback never sets its master gain, stereo offload uses
+ * the per-channel gain. shortcut: a HAL-set master gain (>2 ch offload) is
+ * overwritten while DTS:X runs; scale it instead if such streams matter.
+ */
+static int lge_dts_makeup_gain = 0x8000;	/* +12 dB */
 
 static void lge_dts_send(struct lge_dts_stream *s, int idx, int val)
 {
@@ -72,27 +89,35 @@ static int lge_dts_stream_value(struct lge_dts_stream *s, int idx)
 	return lge_dts_value[idx];
 }
 
+/* like LG's HAL (lge_dts_set_all): every change resends all of it, turn_on last */
 static void lge_dts_send_all(struct lge_dts_stream *s)
 {
-	int idx;
+	int idx, gain;
 
 	if (lge_dts_value[DTS_TURN_ON] == LGE_DTS_UNSET)
 		return;
 	s->speaker = msm_pcm_routing_lge_fe_on_speaker(s->fe_id);
+	lge_dts_send(s, DTS_FADE_ENABLE, lge_dts_value[DTS_FADE_ENABLE]);
 	lge_dts_send(s, DTS_SPEAKER_ENABLE, s->speaker);
 	for (idx = 0; idx < LGE_DTS_PARAM_MAX; idx++) {
 		if (idx == DTS_VOLUME_LEVEL || idx == DTS_TURN_ON ||
-		    idx == DTS_SPEAKER_ENABLE ||
+		    idx == DTS_SPEAKER_ENABLE || idx == DTS_FADE_ENABLE ||
 		    lge_dts_value[idx] == LGE_DTS_UNSET)
 			continue;
 		lge_dts_send(s, idx, lge_dts_stream_value(s, idx));
 	}
 	lge_dts_send(s, DTS_VOLUME_LEVEL, s->volume);
 	lge_dts_send(s, DTS_TURN_ON, lge_dts_value[DTS_TURN_ON]);
-	pr_info("lge_dts: session %d fe %d: on %d speaker %d virt %d mode %d vol 0x%x\n",
+	gain = lge_dts_value[DTS_TURN_ON] == 1 &&
+	       lge_dts_stream_value(s, DTS_VIRT_ON) == 1 ?
+		lge_dts_makeup_gain : LGE_DTS_UNITY_VOLUME;
+	if (q6asm_set_volume(s->ac, gain) < 0)
+		pr_err("%s: session %d makeup gain 0x%x failed\n", __func__,
+		       s->ac->session, gain);
+	pr_info("lge_dts: session %d fe %d: on %d speaker %d virt %d mode %d vol 0x%x gain 0x%x\n",
 		s->ac->session, s->fe_id, lge_dts_value[DTS_TURN_ON], s->speaker,
 		lge_dts_stream_value(s, DTS_VIRT_ON),
-		lge_dts_value[DTS_VIRT_MODE], s->volume);
+		lge_dts_value[DTS_VIRT_MODE], s->volume, gain);
 }
 
 static struct lge_dts_stream *lge_dts_find(struct audio_client *ac)
@@ -159,22 +184,11 @@ void lge_dts_stream_stop(struct audio_client *ac)
 static void lge_dts_routing_work(struct work_struct *work)
 {
 	struct lge_dts_stream *s;
-	bool speaker;
 
 	mutex_lock(&lge_dts_lock);
-	if (lge_dts_value[DTS_TURN_ON] == LGE_DTS_UNSET)
-		goto out;
-	list_for_each_entry(s, &lge_dts_streams, node) {
-		speaker = msm_pcm_routing_lge_fe_on_speaker(s->fe_id);
-		if (speaker == s->speaker)
-			continue;
-		s->speaker = speaker;
-		lge_dts_send(s, DTS_SPEAKER_ENABLE, speaker);
-		if (lge_dts_value[DTS_VIRT_ON] != LGE_DTS_UNSET)
-			lge_dts_send(s, DTS_VIRT_ON,
-				     lge_dts_stream_value(s, DTS_VIRT_ON));
-	}
-out:
+	list_for_each_entry(s, &lge_dts_streams, node)
+		if (msm_pcm_routing_lge_fe_on_speaker(s->fe_id) != s->speaker)
+			lge_dts_send_all(s);
 	mutex_unlock(&lge_dts_lock);
 }
 static DECLARE_WORK(lge_dts_routing, lge_dts_routing_work);
@@ -202,22 +216,38 @@ static int lge_dts_put(struct snd_kcontrol *kcontrol,
 	struct soc_mixer_control *mc =
 		(struct soc_mixer_control *)kcontrol->private_value;
 	long val = ucontrol->value.integer.value[0];
-	int idx = mc->reg;
-	bool was_unset;
 	struct lge_dts_stream *s;
 
 	if (val < 0 || val > mc->max)
 		return -EINVAL;
 
 	mutex_lock(&lge_dts_lock);
-	was_unset = lge_dts_value[DTS_TURN_ON] == LGE_DTS_UNSET;
-	lge_dts_value[idx] = val;
-	list_for_each_entry(s, &lge_dts_streams, node) {
-		if (idx == DTS_TURN_ON && was_unset)
-			lge_dts_send_all(s);	/* first use: speaker, volume */
-		else if (!was_unset)
-			lge_dts_send(s, idx, lge_dts_stream_value(s, idx));
-	}
+	lge_dts_value[mc->reg] = val;
+	list_for_each_entry(s, &lge_dts_streams, node)
+		lge_dts_send_all(s);
+	mutex_unlock(&lge_dts_lock);
+	return 1;
+}
+
+static int lge_dts_gain_get(struct snd_kcontrol *kcontrol,
+			    struct snd_ctl_elem_value *ucontrol)
+{
+	ucontrol->value.integer.value[0] = lge_dts_makeup_gain;
+	return 0;
+}
+
+static int lge_dts_gain_put(struct snd_kcontrol *kcontrol,
+			    struct snd_ctl_elem_value *ucontrol)
+{
+	long val = ucontrol->value.integer.value[0];
+	struct lge_dts_stream *s;
+
+	if (val < LGE_DTS_UNITY_VOLUME || val > 0xffff)
+		return -EINVAL;
+	mutex_lock(&lge_dts_lock);
+	lge_dts_makeup_gain = val;
+	list_for_each_entry(s, &lge_dts_streams, node)
+		lge_dts_send_all(s);
 	mutex_unlock(&lge_dts_lock);
 	return 1;
 }
@@ -248,6 +278,9 @@ static const struct snd_kcontrol_new lge_dts_controls[] = {
 	LGE_DTS_CTL("dts_vocalboost_level", DTS_VOCALBOOST_LEVEL, 100),
 	LGE_DTS_CTL("dts_loudnesslvl_on", DTS_LOUDNESS_LEVEL_ON, 1),
 	LGE_DTS_CTL("dts_fade_enable", DTS_FADE_ENABLE, 1),
+	/* Q13 makeup gain while the virtualizer runs (8192 = 0 dB) */
+	SOC_SINGLE_EXT("dts_makeup_gain", 0, 0, 0xffff, 0,
+		       lge_dts_gain_get, lge_dts_gain_put),
 };
 
 void lge_dts_add_controls(struct snd_soc_component *component)
