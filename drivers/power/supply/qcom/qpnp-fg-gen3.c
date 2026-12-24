@@ -629,8 +629,12 @@ static bool is_debug_batt_id(struct fg_dev *fg)
  * charging is a glitch: keep reporting the last good SOC and restart the
  * gauge once, which re-estimates the SOC from the measured voltage. If the
  * restart does not help, the next reading is reported as is.
+ * The gauge can also glitch with vbatt itself reading ~50 mV (seen at 98%:
+ * MSOC_EMPTY + is_batt_empty() -> 0% -> shutdown). The phone browns out far
+ * above 2.5 V, so a lower reading is just as impossible as 0% above 3.8 V.
  */
 #define SOC_GLITCH_VBATT_UV	3800000
+#define VBATT_BOGUS_UV		2500000
 #define SOC_READY_WAIT_TIME_MS	2000
 static bool fg_soc_glitch(struct fg_gen3_chip *chip, int soc)
 {
@@ -642,7 +646,7 @@ static bool fg_soc_glitch(struct fg_gen3_chip *chip, int soc)
 		return false;
 
 	if (fg_get_battery_voltage(fg, &vbatt_uv) < 0 ||
-	    vbatt_uv < SOC_GLITCH_VBATT_UV)
+	    (vbatt_uv < SOC_GLITCH_VBATT_UV && vbatt_uv >= VBATT_BOGUS_UV))
 		return false;
 
 	pr_err("SOC 0%% at vbatt %d uV, not charging: gauge glitch, keeping %d%% and restarting FG\n",
@@ -697,7 +701,7 @@ static int fg_get_prop_capacity(struct fg_dev *fg, int *val)
 	}
 
 	if (is_batt_empty(fg)) {
-		*val = EMPTY_SOC;
+		*val = fg_soc_glitch(chip, EMPTY_SOC) ? chip->soc_good : EMPTY_SOC;
 		return 0;
 	}
 
