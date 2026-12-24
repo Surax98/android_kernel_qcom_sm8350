@@ -8819,6 +8819,8 @@ int afe_rt_proxy_port_write(phys_addr_t buf_addr_p,
 		pr_err("%s: AFE rtproxy write to port 0x%x failed %d\n",
 			__func__, afecmd_wr.port_id, ret);
 		ret = -EINVAL;
+	} else {
+		ret = 0;	/* apr_send_pkt() returns the bytes sent */
 	}
 
 	return ret;
@@ -8879,6 +8881,8 @@ int afe_rt_proxy_port_read(phys_addr_t buf_addr_p,
 		pr_err("%s: AFE rtproxy read  cmd to port 0x%x failed %d\n",
 			__func__, afecmd_rd.port_id, ret);
 		ret = -EINVAL;
+	} else {
+		ret = 0;	/* apr_send_pkt() returns the bytes sent */
 	}
 
 	return ret;
