@@ -238,6 +238,9 @@ ifdef CONFIG_SND_SOC_QDSP6V2
 		PLATFORM_OBJS += msm-pcm-voip-v2.o
 	endif
 	PLATFORM_OBJS += msm-transcode-loopback-q6-v2.o
+	ifdef CONFIG_SND_LGE_DTS
+		PLATFORM_OBJS += lge_dsp_sound_dts.o
+	endif
 	ifeq (y,$(findstring y,$(CONFIG_QTI_QUIN_GVM) $(CONFIG_PLATFORM_AUTO)))
 		PLATFORM_OBJS += platform_init_auto.o
 	else

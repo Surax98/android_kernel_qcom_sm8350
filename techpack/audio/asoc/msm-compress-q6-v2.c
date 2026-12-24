@@ -41,6 +41,7 @@
 #include <dsp/msm-audio-effects-q6-v2.h>
 #include "msm-pcm-routing-v2.h"
 #include "msm-qti-pp-config.h"
+#include "lge_dsp_sound_dts.h"
 
 #define DRV_NAME "msm-compress-q6-v2"
 
@@ -432,6 +433,9 @@ static int msm_compr_set_volume(struct snd_compr_stream *cstream,
 	if (rc < 0)
 		pr_err("%s: Send vol gain command failed rc=%d\n",
 		       __func__, rc);
+	else
+		lge_dts_stream_volume(prtd->audio_client,
+				      (volume_l + volume_r) / 2);
 
 	return rc;
 }
@@ -2157,6 +2161,7 @@ static int msm_compr_playback_free(struct snd_compr_stream *cstream)
 		pr_err("%s pdata or ac is null\n", __func__);
 		return 0;
 	}
+	lge_dts_stream_stop(ac);
 	if (atomic_read(&prtd->eos)) {
 		ret = wait_event_timeout(prtd->eos_wait,
 					prtd->eos_ack,
@@ -2616,6 +2621,8 @@ static int msm_compr_trigger(struct snd_compr_stream *cstream, int cmd)
 			if (rc)
 				pr_err("%s : init PP params failed : %d\n",
 					__func__, rc);
+			lge_dts_stream_start(ac, rtd->dai_link->id,
+					     (volume[0] + volume[1]) / 2);
 		} else {
 			msm_compr_read_buffer(prtd);
 		}

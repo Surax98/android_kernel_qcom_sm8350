@@ -74,6 +74,7 @@
 #include "msm-qti-pp-config.h"
 #include "msm-dolby-dap-config.h"
 #include "msm-ds2-dap-config.h"
+#include "lge_dsp_sound_dts.h"
 
 #define DRV_NAME "msm-pcm-routing-v2"
 
@@ -3077,9 +3078,19 @@ static int msm_routing_put_audio_mixer(struct snd_kcontrol *kcontrol,
 		snd_soc_dapm_mixer_update_power(widget->dapm, kcontrol, 0,
 			update);
 	}
+	lge_dts_routing_changed();
 
 	return 1;
 }
+
+#ifdef CONFIG_SND_LGE_DTS
+/* judyln: the mono speaker (TFA9872) is on QUAT_MI2S_RX (mixer_paths_tavil.xml) */
+bool msm_pcm_routing_lge_fe_on_speaker(int fe_id)
+{
+	return test_bit(fe_id,
+		&msm_bedais[MSM_BACKEND_DAI_QUATERNARY_MI2S_RX].fe_sessions[0]);
+}
+#endif
 
 static int msm_routing_get_listen_mixer(struct snd_kcontrol *kcontrol,
 				struct snd_ctl_elem_value *ucontrol)
@@ -43887,6 +43898,7 @@ static int msm_routing_probe(struct snd_soc_component *component)
 
 	/* Add doa control based on config */
 	msm_routing_add_doa_control(component);
+	lge_dts_add_controls(component);
 	snd_soc_add_component_controls(component, msm_source_tracking_controls,
 				ARRAY_SIZE(msm_source_tracking_controls));
 	snd_soc_add_component_controls(component, adm_channel_config_controls,

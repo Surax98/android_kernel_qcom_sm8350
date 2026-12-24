@@ -42,6 +42,7 @@
 #include "msm-pcm-q6-v2.h"
 #include "msm-pcm-routing-v2.h"
 #include "msm-qti-pp-config.h"
+#include "lge_dsp_sound_dts.h"
 
 #define DRV_NAME "msm-pcm-q6-v2"
 #define TIMEOUT_MS	1000
@@ -753,6 +754,10 @@ static int msm_pcm_playback_prepare(struct snd_pcm_substream *substream)
 
 	atomic_set(&prtd->out_count, runtime->periods);
 
+	if (!prtd->compress_enable)
+		lge_dts_stream_start(prtd->audio_client,
+				     soc_prtd->dai_link->id,
+				     LGE_DTS_UNITY_VOLUME);
 	prtd->enabled = 1;
 	prtd->cmd_pending = 0;
 	prtd->cmd_interrupt = 0;
@@ -1249,6 +1254,7 @@ static int msm_pcm_playback_close(struct snd_pcm_substream *substream)
 		if (!ret)
 			pr_err("%s: CMD_EOS failed, cmd_pending 0x%lx\n",
 			       __func__, prtd->cmd_pending);
+		lge_dts_stream_stop(prtd->audio_client);
 		q6asm_cmd(prtd->audio_client, CMD_CLOSE);
 		q6asm_audio_client_buf_free_contiguous(dir,
 					prtd->audio_client);
