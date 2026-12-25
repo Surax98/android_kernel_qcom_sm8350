@@ -139,7 +139,11 @@ COMMON_INC :=	-I$(AUDIO_ROOT)/$(COMMON_DIR)
 
 ############ ASoC Drivers ############
 
+# msm-common.c reads lahaina-style struct msm_asoc_mach_data from the card drvdata;
+# sdm845.c has its own, smaller struct and its own no-op vote.
+ifndef CONFIG_SND_SOC_SDM845
 MACHINE_OBJS += msm-common.o
+endif
 
 
 # for SDM845 sound card driver

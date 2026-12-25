@@ -5142,6 +5142,17 @@ static void sdm845_tdm_snd_shutdown(struct snd_pcm_substream *substream)
 			__func__, ret);
 }
 
+/*
+ * msm-dai-q6 votes this for TDM at 44.1 kHz-family rates (LG's DoP on TERT TDM). SDM845 LPASS
+ * has no such vote clock (4.9 never voted), and msm-common.c's version would read and write
+ * past this driver's struct msm_asoc_mach_data.
+ */
+int msm_lpass_audio_hw_vote_req(struct snd_pcm_substream *substream, bool enable)
+{
+	return 0;
+}
+EXPORT_SYMBOL(msm_lpass_audio_hw_vote_req);
+
 static struct snd_soc_ops sdm845_tdm_be_ops = {
 	.hw_params = sdm845_tdm_snd_hw_params,
 	.startup = sdm845_tdm_snd_startup,
