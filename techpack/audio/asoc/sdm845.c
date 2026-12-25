@@ -5037,6 +5037,10 @@ static int sdm845_tdm_snd_hw_params(struct snd_pcm_substream *substream,
 	slot_offset = tdm_cfg[(interface * 2) + path_dir][channel_interface]
 			.tdm_slot_offset;
 
+	/* LG's DoP link: the ES9218P is the clock master and sends I2S frames of two slots */
+	if (cpu_dai->id == AFE_PORT_ID_TERTIARY_TDM_RX)
+		slots = 2;
+
 	if (path_dir)
 		channels = tdm_tx_cfg[interface][channel_interface].channels;
 	else
