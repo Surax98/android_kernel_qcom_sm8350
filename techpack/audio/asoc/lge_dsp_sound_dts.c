@@ -25,6 +25,7 @@
 #include "lge_dsp_sound_dts.h"
 
 #define LGE_DTS_MODULE_ID	0x1000F010
+#define LGE_DTS_TOPOLOGY	0x10009010	/* LG's ASM topology with the module (ACDB) */
 #define LGE_DTS_UNSET		(-1)
 
 static const u32 lge_dts_param_id[LGE_DTS_PARAM_MAX] = {
@@ -92,7 +93,7 @@ static int lge_dts_stream_value(struct lge_dts_stream *s, int idx)
 /* like LG's HAL (lge_dts_set_all): every change resends all of it, turn_on last */
 static void lge_dts_send_all(struct lge_dts_stream *s)
 {
-	int idx, gain;
+	int idx, gain, topology;
 
 	if (lge_dts_value[DTS_TURN_ON] == LGE_DTS_UNSET)
 		return;
@@ -108,14 +109,17 @@ static void lge_dts_send_all(struct lge_dts_stream *s)
 	}
 	lge_dts_send(s, DTS_VOLUME_LEVEL, s->volume);
 	lge_dts_send(s, DTS_TURN_ON, lge_dts_value[DTS_TURN_ON]);
+	/* a stream on another topology has no DTS module: the makeup would only clip it */
+	topology = q6asm_get_asm_topology(s->ac->session);
 	gain = lge_dts_value[DTS_TURN_ON] == 1 &&
-	       lge_dts_stream_value(s, DTS_VIRT_ON) == 1 ?
+	       lge_dts_stream_value(s, DTS_VIRT_ON) == 1 &&
+	       topology == LGE_DTS_TOPOLOGY ?
 		lge_dts_makeup_gain : LGE_DTS_UNITY_VOLUME;
 	if (q6asm_set_volume(s->ac, gain) < 0)
 		pr_err("%s: session %d makeup gain 0x%x failed\n", __func__,
 		       s->ac->session, gain);
-	pr_info("lge_dts: session %d fe %d: on %d speaker %d virt %d mode %d vol 0x%x gain 0x%x\n",
-		s->ac->session, s->fe_id, lge_dts_value[DTS_TURN_ON], s->speaker,
+	pr_info("lge_dts: session %d fe %d topology 0x%x: on %d speaker %d virt %d mode %d vol 0x%x gain 0x%x\n",
+		s->ac->session, s->fe_id, topology, lge_dts_value[DTS_TURN_ON], s->speaker,
 		lge_dts_stream_value(s, DTS_VIRT_ON),
 		lge_dts_value[DTS_VIRT_MODE], s->volume, gain);
 }
