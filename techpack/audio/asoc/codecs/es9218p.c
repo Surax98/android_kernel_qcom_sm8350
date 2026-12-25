@@ -359,6 +359,8 @@ static int g_left_volume = 0;
 static int g_right_volume = 0;
 static int g_sabre_cf_num = 8; // default = 8
 static int g_dop_flag = 0;
+/* DoP with the DAC as clock slave (SoC drives BCLK/LRCK, e.g. TERT MI2S) instead of LG's DAC-master TDM */
+static int g_dop_slave = 0;
 
 static int g_auto_mute_flag = 0;
 #ifdef ES9218P_DEBUG
@@ -2807,7 +2809,8 @@ static int es9218p_set_bit_width(unsigned int bit_width, unsigned int ess_mode)
                 ret = es9218_write_reg(g_es9218_priv->i2c_client, ES9218P_REG_06, 0x4E);
                 ret = es9218_write_reg(g_es9218_priv->i2c_client, ES9218P_REG_02, 0xF4);
 #endif /* ENABLE_DOP_AUTO_MUTE */
-                ret = es9218_write_reg(g_es9218_priv->i2c_client, ES9218P_REG_00, 0x04);   //  Reg #0
+                /* CLK/2 only sets the master-mode BCLK; as a slave keep the full system clock */
+                ret = es9218_write_reg(g_es9218_priv->i2c_client, ES9218P_REG_00, g_dop_slave ? 0x00 : 0x04);
                 break;
 
             case 128 :
@@ -2845,7 +2848,8 @@ static void es9218p_initialize_registers(unsigned int ess_mode)
         for (i = 0 ; i < sizeof(es9218_DOP_init_register)/sizeof(es9218_DOP_init_register[0]) ; i++) {
             es9218_write_reg(g_es9218_priv->i2c_client,
                             es9218_DOP_init_register[i].num,
-                            es9218_DOP_init_register[i].value);
+                            (g_dop_slave && es9218_DOP_init_register[i].num == ES9218P_REG_10) ?
+                            0x02 : es9218_DOP_init_register[i].value);
         }
     } else if( ess_mode == ESS_MODE_INIT ) {
         for (i = 0 ; i < sizeof(es9218_common_init_registers)/sizeof(es9218_common_init_registers[0]) ; i++) {
@@ -3509,6 +3513,24 @@ static int es9218_dop_put(struct snd_kcontrol *kcontrol,
     return 0;
 }
 
+static int es9218_dop_slave_get(struct snd_kcontrol *kcontrol,
+        struct snd_ctl_elem_value *ucontrol)
+{
+    ucontrol->value.integer.value[0] = g_dop_slave;
+    return 0;
+}
+
+static int es9218_dop_slave_put(struct snd_kcontrol *kcontrol,
+        struct snd_ctl_elem_value *ucontrol)
+{
+    int v = !!ucontrol->value.integer.value[0];
+
+    if (v != g_dop_slave)
+        mode_changed = 1;  /* re-init the DoP registers at the next stream start */
+    g_dop_slave = v;
+    return 0;
+}
+
 static int es9218_clk_source_get(struct snd_kcontrol *kcontrol,
         struct snd_ctl_elem_value *ucontrol)
 {
@@ -3970,6 +3992,9 @@ static struct snd_kcontrol_new es9218_digital_ext_snd_controls[] = {
     SOC_SINGLE_EXT("Es9018 HEADSET TYPE", SND_SOC_NOPM, 0, 4, 0,
                     es9218_headset_type_get,
                     es9218_headset_type_put),
+    SOC_SINGLE_EXT("Es9218 DoP Slave", SND_SOC_NOPM, 0, 1, 0,
+                    es9218_dop_slave_get,
+                    es9218_dop_slave_put),
     SOC_SINGLE_EXT("Es9018 Dop", SND_SOC_NOPM, 0, 128, 0,
                     es9218_dop_get,
                     es9218_dop_put),
