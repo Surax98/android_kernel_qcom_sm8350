@@ -500,7 +500,8 @@ static char const *tdm_sample_rate_text[] = {"KHZ_8", "KHZ_16", "KHZ_32",
 static const char *const auxpcm_rate_text[] = {"KHZ_8", "KHZ_16"};
 static char const *mi2s_rate_text[] = {"KHZ_8", "KHZ_11P025", "KHZ_16",
 				      "KHZ_22P05", "KHZ_32", "KHZ_44P1",
-				      "KHZ_48", "KHZ_88P2","KHZ_96", "KHZ_176P4", "KHZ_192", "KHZ_384"};
+				      "KHZ_48", "KHZ_88P2","KHZ_96", "KHZ_176P4", "KHZ_192", "KHZ_384",
+				      "KHZ_352P8"};
 static const char *const mi2s_ch_text[] = {"One", "Two", "Three", "Four",
 					   "Five", "Six", "Seven",
 					   "Eight"};
@@ -2683,6 +2684,9 @@ static int mi2s_get_sample_rate_val(int sample_rate)
 	case SAMPLING_RATE_384KHZ:
 		sample_rate_val = 11;
 		break;
+	case SAMPLING_RATE_352P8KHZ:
+		sample_rate_val = 12;
+		break;
 	default:
 		sample_rate_val = 6;
 		break;
@@ -2730,6 +2734,9 @@ static int mi2s_get_sample_rate(int value)
 		break;
 	case 11:
 		sample_rate = SAMPLING_RATE_384KHZ;
+		break;
+	case 12:
+		sample_rate = SAMPLING_RATE_352P8KHZ;
 		break;
 	default:
 		sample_rate = SAMPLING_RATE_48KHZ;
@@ -3166,7 +3173,39 @@ static int msm_qos_ctl_put(struct snd_kcontrol *kcontrol,
 	return 0;
 }
 
+/*
+ * TERT MI2S clock role: 1 = the SoC drives BCLK/LRCK (DT default), 0 = the codec does (the ES9218P as DoP
+ * clock master, needed for DoP128: the SoC can't make its 22.5792 MHz bit clock). Applied at the next
+ * startup, so it can't change while the interface runs.
+ */
+static int msm_tert_mi2s_clk_master_get(struct snd_kcontrol *kcontrol,
+					struct snd_ctl_elem_value *ucontrol)
+{
+	ucontrol->value.integer.value[0] = mi2s_intf_conf[TERT_MI2S].msm_is_mi2s_master;
+	return 0;
+}
+
+static int msm_tert_mi2s_clk_master_put(struct snd_kcontrol *kcontrol,
+					struct snd_ctl_elem_value *ucontrol)
+{
+	u32 master = !!ucontrol->value.integer.value[0];
+	int ret = 0;
+
+	mutex_lock(&mi2s_intf_conf[TERT_MI2S].lock);
+	if (mi2s_intf_conf[TERT_MI2S].ref_cnt) {
+		ret = -EBUSY;
+	} else {
+		mi2s_intf_conf[TERT_MI2S].msm_is_mi2s_master = master;
+		mi2s_clk[TERT_MI2S].clk_id = master ? Q6AFE_LPASS_CLK_ID_TER_MI2S_IBIT :
+						      mi2s_ebit_clk[TERT_MI2S];
+	}
+	mutex_unlock(&mi2s_intf_conf[TERT_MI2S].lock);
+	return ret;
+}
+
 static const struct snd_kcontrol_new msm_snd_controls[] = {
+	SOC_SINGLE_EXT("TERT_MI2S SoC Clock Master", SND_SOC_NOPM, 0, 1, 0,
+		       msm_tert_mi2s_clk_master_get, msm_tert_mi2s_clk_master_put),
 	SOC_ENUM_EXT("SLIM_0_RX Channels", slim_0_rx_chs,
 			msm_slim_rx_ch_get, msm_slim_rx_ch_put),
 	SOC_ENUM_EXT("SLIM_2_RX Channels", slim_2_rx_chs,
@@ -4673,6 +4712,18 @@ static int msm_mi2s_set_sclk(struct snd_pcm_substream *substream, bool enable)
 
 	if (enable) {
 		update_mi2s_clk_val(index, substream->stream);
+		/*
+		 * The ADSP rejects a 22.5792 MHz internal bit clock (ADSP_EBADPARAM) and then refuses
+		 * every clock on the interface until it restarts: 352.8 kHz needs the codec as master.
+		 */
+		if (mi2s_intf_conf[index].msm_is_mi2s_master &&
+		    mi2s_rx_cfg[index].sample_rate == SAMPLING_RATE_352P8KHZ &&
+		    substream->stream == SNDRV_PCM_STREAM_PLAYBACK) {
+			dev_err(rtd->card->dev, "%s: 352.8 kHz needs the codec as clock master\n",
+				__func__);
+			ret = -EINVAL;
+			goto err;
+		}
 		dev_dbg(rtd->card->dev, "%s: clock rate %ul\n", __func__,
 			mi2s_clk[index].clk_freq_in_hz);
 	}
