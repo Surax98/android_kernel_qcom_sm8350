@@ -15248,6 +15248,18 @@ static const struct snd_soc_component_driver msm_q6_tdm_dai_component = {
 	.name		= "msm-dai-q6-tdm",
 };
 
+/*
+ * The TDM sync config belongs to the group node; a value on the port node overrides it. LG's judyln
+ * DT sets it on TERT TDM RX 0 only (external sync: the ES9218P drives the frame clock for DoP).
+ */
+static int msm_dai_q6_tdm_read_u32(struct device_node *port, struct device_node *group,
+				   const char *prop, u32 *val)
+{
+	if (!of_property_read_u32(port, prop, val))
+		return 0;
+	return of_property_read_u32(group, prop, val);
+}
+
 static int msm_dai_q6_tdm_dev_probe(struct platform_device *pdev)
 {
 	struct msm_dai_q6_tdm_dai_data *dai_data = NULL;
@@ -15294,7 +15306,7 @@ static int msm_dai_q6_tdm_dev_probe(struct platform_device *pdev)
 
 	/* TDM CFG */
 	tdm_parent_node = of_get_parent(pdev->dev.of_node);
-	rc = of_property_read_u32(tdm_parent_node,
+	rc = msm_dai_q6_tdm_read_u32(pdev->dev.of_node, tdm_parent_node,
 		"qcom,msm-cpudai-tdm-sync-mode",
 		(u32 *)&dai_data->port_cfg.tdm.sync_mode);
 	if (rc) {
@@ -15305,7 +15317,7 @@ static int msm_dai_q6_tdm_dev_probe(struct platform_device *pdev)
 	dev_dbg(&pdev->dev, "%s: Sync Mode from DT file 0x%x\n",
 		__func__, dai_data->port_cfg.tdm.sync_mode);
 
-	rc = of_property_read_u32(tdm_parent_node,
+	rc = msm_dai_q6_tdm_read_u32(pdev->dev.of_node, tdm_parent_node,
 		"qcom,msm-cpudai-tdm-sync-src",
 		(u32 *)&dai_data->port_cfg.tdm.sync_src);
 	if (rc) {
@@ -15316,7 +15328,7 @@ static int msm_dai_q6_tdm_dev_probe(struct platform_device *pdev)
 	dev_dbg(&pdev->dev, "%s: Sync Src from DT file 0x%x\n",
 		__func__, dai_data->port_cfg.tdm.sync_src);
 
-	rc = of_property_read_u32(tdm_parent_node,
+	rc = msm_dai_q6_tdm_read_u32(pdev->dev.of_node, tdm_parent_node,
 		"qcom,msm-cpudai-tdm-data-out",
 		(u32 *)&dai_data->port_cfg.tdm.ctrl_data_out_enable);
 	if (rc) {
@@ -15327,7 +15339,7 @@ static int msm_dai_q6_tdm_dev_probe(struct platform_device *pdev)
 	dev_dbg(&pdev->dev, "%s: Data Out from DT file 0x%x\n",
 		__func__, dai_data->port_cfg.tdm.ctrl_data_out_enable);
 
-	rc = of_property_read_u32(tdm_parent_node,
+	rc = msm_dai_q6_tdm_read_u32(pdev->dev.of_node, tdm_parent_node,
 		"qcom,msm-cpudai-tdm-invert-sync",
 		(u32 *)&dai_data->port_cfg.tdm.ctrl_invert_sync_pulse);
 	if (rc) {
@@ -15338,7 +15350,7 @@ static int msm_dai_q6_tdm_dev_probe(struct platform_device *pdev)
 	dev_dbg(&pdev->dev, "%s: Invert Sync from DT file 0x%x\n",
 		__func__, dai_data->port_cfg.tdm.ctrl_invert_sync_pulse);
 
-	rc = of_property_read_u32(tdm_parent_node,
+	rc = msm_dai_q6_tdm_read_u32(pdev->dev.of_node, tdm_parent_node,
 		"qcom,msm-cpudai-tdm-data-delay",
 		(u32 *)&dai_data->port_cfg.tdm.ctrl_sync_data_delay);
 	if (rc) {
