@@ -1886,6 +1886,20 @@ static void sde_encoder_phys_cmd_prepare_commit(
 	_sde_encoder_autorefresh_disable_seq2(phys_enc);
 	sde_encoder_phys_cmd_connect_te(phys_enc, true);
 
+	/*
+	 * sdm845: PP_LINE_COUNT stays 0 for the bootloader's autorefresh
+	 * frames, so seq1 cannot see a splash frame still being sent, and
+	 * kicking off on top of it underflows the DSI (judyln recovery: the
+	 * MDP then wedges and the splash unmap deadlocks the apps SMMU).
+	 * With autorefresh off, that frame ends within one frame time.
+	 */
+	if (phys_enc->cont_splash_enabled) {
+		int fps = drm_mode_vrefresh(&phys_enc->cached_mode);
+		u32 us = USEC_PER_SEC / (fps > 0 ? fps : 60) + 1000;
+
+		usleep_range(us, us + 1000);
+	}
+
 	SDE_DEBUG_CMDENC(cmd_enc, "autorefresh disabled successfully\n");
 }
 
