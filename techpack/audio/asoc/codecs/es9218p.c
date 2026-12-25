@@ -361,6 +361,7 @@ static int g_sabre_cf_num = 8; // default = 8
 static int g_dop_flag = 0;
 /* DoP with the DAC as clock slave (SoC drives BCLK/LRCK, e.g. TERT MI2S) instead of LG's DAC-master TDM */
 static int g_dop_slave = 0;
+static int g_dai_unmuted = 0; /* last DAI digital_mute request: a DoP re-init must not undo it */
 
 static int g_auto_mute_flag = 0;
 #ifdef ES9218P_DEBUG
@@ -2517,6 +2518,14 @@ static int es9218p_sabre_bypass2hifi(void)
 
     es9218_power_state = ESS_PS_HIFI;
 
+#ifdef ENABLE_DOP_SOFT_MUTE
+    /* the DoP re-init above soft-muted; mid-stream (headset type switch) no prepare follows to unmute */
+    if (g_dop_flag > 0 && g_dai_unmuted) {
+        reg = es9218_read_reg(g_es9218_priv->i2c_client, ES9218P_REG_07);
+        es9218_write_reg(g_es9218_priv->i2c_client, ES9218P_REG_07, reg & ~0x01);
+    }
+#endif /* ENABLE_DOP_SOFT_MUTE */
+
     pr_info("%s() : exit. state = %s\n", __func__, power_state[es9218_power_state]);
 
     return 0;
@@ -4299,7 +4308,13 @@ static int es9218_pcm_hw_params(struct snd_pcm_substream *substream,
     }
 
     // call a hifi reset with delay after pcm hw set done (from wcd direct/offload thread)
-    schedule_delayed_work(&g_es9218_priv->plug_headphone_on_work2, msecs_to_jiffies(300));
+    // PCM only: startup already re-inits DoP, and this full reset 300 ms in would cut a DoP stream
+    // (the judyln 4.9 driver has no such reset); drop one still pending from a PCM stream.
+    if (g_dop_flag == 0) {
+        schedule_delayed_work(&g_es9218_priv->plug_headphone_on_work2, msecs_to_jiffies(300));
+    } else {
+        cancel_delayed_work_sync(&g_es9218_priv->plug_headphone_on_work2);
+    }
 
     // changing a mode is done here, so reset mode_changed
 	mode_changed = 0;
@@ -4314,6 +4329,7 @@ static int es9218_mute(struct snd_soc_dai *dai, int mute)
     //struct snd_soc_component *component = dai->codec;
     //struct es9218_priv *priv = component->control_data;
     u8 reg;
+    g_dai_unmuted = !mute;
 #ifdef ENABLE_DOP_SOFT_MUTE
     pr_info("%s(): entry, mute_state = %d , power_state = %s\n", __func__, mute ,power_state[es9218_power_state]);
 
@@ -4383,7 +4399,9 @@ static int es9218_startup(struct snd_pcm_substream *substream,
         pm_qos_remove_request(&req);
     }
 #endif
-    if ( es9218_power_state == ESS_PS_IDLE ) {
+    /* HIFI too: after a headphone plug-in the idle DAC sits in HIFI with the registers of the format
+     * at plug time, so the first stream may still need the PCM/DoP switch (bypass2hifi refuses HIFI) */
+    if ( es9218_power_state == ESS_PS_IDLE || es9218_power_state == ESS_PS_HIFI ) {
         pr_info("%s() : state = %s : Audio Active !!\n", __func__, power_state[es9218_power_state]);
         // check if DoP64 <-> DoP128
         if( (prev_dop_flag != g_dop_flag) && (prev_dop_flag*g_dop_flag > 0) ) {
@@ -4428,7 +4446,8 @@ static int es9218_startup(struct snd_pcm_substream *substream,
             }
         }
 
-        es9218_sabre_audio_active();
+        if (es9218_power_state == ESS_PS_IDLE)
+            es9218_sabre_audio_active();
     } else {
         if(!g_es9218_priv->es9218_data->ess_hifi_exception) {
             pr_info("%s() : state = %s : goto HIFI !!\n", __func__, power_state[es9218_power_state]);
