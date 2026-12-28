@@ -369,7 +369,8 @@ int sw49410_hw_reset(struct device *dev, int mode)
 	atomic_set(&d->init, IC_INIT_NEED);
 
 	if (mode == HW_RESET_ASYNC){
-		queue_delayed_work(ts->wq, &ts->init_work, msecs_to_jiffies(ts->caps.hw_reset_delay));
+		/* mod: an init already queued would run before the IC has booted */
+		mod_delayed_work(ts->wq, &ts->init_work, msecs_to_jiffies(ts->caps.hw_reset_delay));
 	} else if(mode == HW_RESET_SYNC) {
 		touch_msleep(ts->caps.hw_reset_delay);
 		ts->driver->init(dev);
