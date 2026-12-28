@@ -2358,6 +2358,15 @@ int sw49410_check_status(struct device *dev)
 		if ((status_mask & TC_STATUS_MCU_FAULT) == TC_STATUS_MCU_FAULT){
 			TOUCH_I("%s : MCU Fault!! Need Touch HW Reset", __func__);
 			ret = -EHWRESET;
+		} else if (d->lcd_mode == LCD_MODE_U0) {
+			/*
+			 * The reset line is shared with the panel, but nothing
+			 * is displayed. Without a reset the IC stays dead (no
+			 * double tap) and its watchdog can keep waking us up
+			 * until the next screen-on.
+			 */
+			TOUCH_I("%s : Display off, Need Touch HW Reset", __func__);
+			ret = -EHWRESET;
 		} else {
 			TOUCH_I("%s : Need Global Reset", __func__);
 			ret = -EGLOBALRESET;
