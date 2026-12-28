@@ -632,25 +632,37 @@ static bool is_debug_batt_id(struct fg_dev *fg)
  * The gauge can also glitch with vbatt itself reading ~50 mV (seen at 98%:
  * MSOC_EMPTY + is_batt_empty() -> 0% -> shutdown). The phone browns out far
  * above 2.5 V, so a lower reading is just as impossible as 0% above 3.8 V.
+ * Other false values were seen too (89% -> 27% at 4.23 V, 78% -> 5% at 4.10 V,
+ * each in one resume), so also catch a sudden drop to below what vbatt allows.
+ * The floor (12% at 3.8 V, 50% at 4.1 V) is at least 13 points under every
+ * normal reading logged on battery.
  */
 #define SOC_GLITCH_VBATT_UV	3800000
 #define VBATT_BOGUS_UV		2500000
+#define SOC_GLITCH_DROP		5
+#define SOC_FLOOR_BASE_UV	3700000
+#define SOC_FLOOR_UV_PER_PCT	8000
 #define SOC_READY_WAIT_TIME_MS	2000
 static bool fg_soc_glitch(struct fg_gen3_chip *chip, int soc)
 {
 	struct fg_dev *fg = &chip->fg;
 	int vbatt_uv;
 
-	if (soc > 0 || chip->soc_recovery_tried ||
+	if ((soc > 0 && soc >= chip->soc_good - SOC_GLITCH_DROP) ||
+	    chip->soc_recovery_tried ||
 	    fg->charge_status == POWER_SUPPLY_STATUS_CHARGING)
 		return false;
 
-	if (fg_get_battery_voltage(fg, &vbatt_uv) < 0 ||
-	    (vbatt_uv < SOC_GLITCH_VBATT_UV && vbatt_uv >= VBATT_BOGUS_UV))
+	if (fg_get_battery_voltage(fg, &vbatt_uv) < 0)
 		return false;
 
-	pr_err("SOC 0%% at vbatt %d uV, not charging: gauge glitch, keeping %d%% and restarting FG\n",
-		vbatt_uv, chip->soc_good);
+	if (vbatt_uv >= VBATT_BOGUS_UV &&
+	    (vbatt_uv < SOC_GLITCH_VBATT_UV ||
+	     soc >= (vbatt_uv - SOC_FLOOR_BASE_UV) / SOC_FLOOR_UV_PER_PCT))
+		return false;
+
+	pr_err("SOC %d%% at vbatt %d uV, not charging: gauge glitch, keeping %d%% and restarting FG\n",
+		soc, vbatt_uv, chip->soc_good);
 	chip->soc_recovery_tried = true;
 	chip->soc_recovery_pending = true;
 	schedule_work(&chip->soc_recovery_work);
@@ -662,14 +674,15 @@ static void soc_recovery_work(struct work_struct *work)
 	struct fg_gen3_chip *chip = container_of(work, struct fg_gen3_chip,
 						 soc_recovery_work);
 	struct fg_dev *fg = &chip->fg;
-	int rc, bsoc = 0, ocv_uv = 0, msoc = -1;
+	int rc, bsoc = 0, full_soc = 0, ocv_uv = 0, msoc = -1;
 
 	fg_get_sram_prop(fg, FG_SRAM_BATT_SOC, &bsoc);
+	fg_get_sram_prop(fg, FG_SRAM_FULL_SOC, &full_soc);
 	fg_get_sram_prop(fg, FG_SRAM_OCV, &ocv_uv);
 	rc = fg_restart(fg, SOC_READY_WAIT_TIME_MS);
 	fg_get_msoc(fg, &msoc);
-	pr_err("SOC glitch: BATT_SOC was 0x%08x OCV %d uV; FG restart rc=%d, msoc now %d\n",
-		bsoc, ocv_uv, rc, msoc);
+	pr_err("SOC glitch: BATT_SOC was 0x%08x FULL_SOC 0x%04x OCV %d uV; FG restart rc=%d, msoc now %d\n",
+		bsoc, full_soc, ocv_uv, rc, msoc);
 	chip->soc_recovery_pending = false;
 	if (batt_psy_initialized(fg))
 		power_supply_changed(fg->batt_psy);
@@ -5605,6 +5618,9 @@ static int fg_gen3_suspend(struct device *dev)
 	struct fg_gen3_chip *chip = dev_get_drvdata(dev);
 	struct fg_dev *fg = &chip->fg;
 	int rc;
+
+	/* The glitches come at resume: don't sleep in the middle of a restart */
+	flush_work(&chip->soc_recovery_work);
 
 	spin_lock(&fg->suspend_lock);
 	fg->suspended = true;
