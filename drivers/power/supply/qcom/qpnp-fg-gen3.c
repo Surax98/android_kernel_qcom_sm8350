@@ -680,12 +680,51 @@ static void soc_recovery_work(struct work_struct *work)
 	fg_get_sram_prop(fg, FG_SRAM_FULL_SOC, &full_soc);
 	fg_get_sram_prop(fg, FG_SRAM_OCV, &ocv_uv);
 	rc = fg_restart(fg, SOC_READY_WAIT_TIME_MS);
+	chip->bsoc = chip->bsoc_last = -1;
 	fg_get_msoc(fg, &msoc);
 	pr_err("SOC glitch: BATT_SOC was 0x%08x FULL_SOC 0x%04x OCV %d uV; FG restart rc=%d, msoc now %d\n",
 		bsoc, full_soc, ocv_uv, rc, msoc);
 	chip->soc_recovery_pending = false;
 	if (batt_psy_initialized(fg))
 		power_supply_changed(fg->batt_psy);
+}
+
+/*
+ * MSOC, which is what we report, can jump at resume (48% -> 100%, 90% -> 15%)
+ * with vbatt and BATT_SOC, the internal estimate, still right. Outside of that
+ * they stay within 9 points of each other in the logs. MSOC may get ahead by
+ * more as FULL_SOC drops with age, and may rightly fall behind near the cutoff.
+ */
+#define MSOC_AHEAD_MAX		15
+#define MSOC_BEHIND_MAX		8
+#define MSOC_BEHIND_VBATT_UV	3600000
+static bool fg_msoc_false(struct fg_gen3_chip *chip, int msoc)
+{
+	int vbatt_uv = 0;
+	bool bad = false;
+
+	if (chip->bsoc >= 0) {
+		if (msoc > chip->bsoc + MSOC_AHEAD_MAX)
+			bad = true;
+		else if (msoc < chip->bsoc - MSOC_BEHIND_MAX)
+			bad = !fg_get_battery_voltage(&chip->fg, &vbatt_uv) &&
+				vbatt_uv >= MSOC_BEHIND_VBATT_UV;
+	}
+
+	if (bad != chip->msoc_false)
+		pr_err("MSOC %d%% %s, BATT_SOC %d%%\n", msoc,
+			bad ? "is false, reporting BATT_SOC" : "is good again",
+			chip->bsoc);
+	chip->msoc_false = bad;
+	return bad;
+}
+
+/* A read right after resume can return garbage: trust two that agree */
+static void fg_track_bsoc(struct fg_gen3_chip *chip, int bsoc)
+{
+	if (chip->bsoc_last >= 0 && abs(bsoc - chip->bsoc_last) <= 2)
+		chip->bsoc = bsoc;
+	chip->bsoc_last = bsoc;
 }
 
 static int fg_get_prop_capacity(struct fg_dev *fg, int *val)
@@ -731,6 +770,9 @@ static int fg_get_prop_capacity(struct fg_dev *fg, int *val)
 		*val = fg->maint_soc;
 	else
 		*val = msoc;
+
+	if (fg_msoc_false(chip, msoc))
+		*val = chip->bsoc;
 
 	if (fg_soc_glitch(chip, *val)) {
 		*val = chip->soc_good;
@@ -1529,6 +1571,9 @@ static int fg_charge_full_update(struct fg_dev *fg)
 
 	/* We need 2 most significant bytes here */
 	bsoc = (u32)bsoc >> 16;
+	if (fg->soc_reporting_ready)
+		fg_track_bsoc(chip, DIV_ROUND_CLOSEST(bsoc * FULL_CAPACITY,
+						      0xffff));
 	rc = fg_get_msoc_raw(fg, &msoc_raw);
 	if (rc < 0) {
 		pr_err("Error in getting msoc_raw, rc=%d\n", rc);
@@ -5498,6 +5543,7 @@ static int fg_gen3_probe(struct platform_device *pdev)
 	INIT_DELAYED_WORK(&chip->ttf_work, ttf_work);
 	INIT_WORK(&chip->soc_recovery_work, soc_recovery_work);
 	chip->soc_good = 1;	/* until a real reading: low but not 0 (no shutdown) */
+	chip->bsoc = chip->bsoc_last = -1;
 	INIT_DELAYED_WORK(&fg->sram_dump_work, sram_dump_work);
 	INIT_WORK(&fg->esr_filter_work, esr_filter_work);
 	alarm_init(&fg->esr_filter_alarm, ALARM_BOOTTIME,

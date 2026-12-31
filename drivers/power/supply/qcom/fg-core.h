@@ -597,6 +597,9 @@ struct fg_gen3_chip {
 	int			soc_good;
 	bool			soc_recovery_pending;
 	bool			soc_recovery_tried;
+	int			bsoc;
+	int			bsoc_last;
+	bool			msoc_false;
 };
 
 
